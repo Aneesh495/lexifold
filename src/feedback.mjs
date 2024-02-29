@@ -1,0 +1,124 @@
+export const marks = ['Absent', 'Elsewhere', 'Exact'];
+export const perfect = length => 3 ** length - 1;
+
+export function encode(tiles) {
+  return tiles.reduceRight((result, tile) => result * 3 + tile, 0);
+}
+
+export function decode(code, length) {
+  if (!Number.isInteger(code) || code < 0 || code > perfect(length)) {
+    throw new RangeError('Feedback code is outside the word length.');
+  }
+  return Array.from({ length }, () => {
+    const tile = code % 3;
+    code = Math.floor(code / 3);
+    return tile;
+  });
+}
+
+export function score(guess, answer) {
+  if (guess.length !== answer.length) throw new RangeError('Word lengths differ.');
+  const remaining = new Map();
+  const tiles = Array(guess.length).fill(0);
+  for (let i = 0; i < guess.length; i++) {
+    if (guess[i] === answer[i]) tiles[i] = 2;
+    else remaining.set(answer[i], (remaining.get(answer[i]) ?? 0) + 1);
+  }
+  for (let i = 0; i < guess.length; i++) {
+    const count = remaining.get(guess[i]) ?? 0;
+    if (tiles[i] === 0 && count > 0) {
+      tiles[i] = 1;
+      remaining.set(guess[i], count - 1);
+    }
+  }
+  return encode(tiles);
+}
+
+// Each word occupies a fixed-width record of alphabet indices.
+export function packLetters(words, length) {
+  const buffer = new Uint8Array(words.length * length);
+  for (let word = 0; word < words.length; word++) {
+    for (let offset = 0; offset < length; offset++) {
+      buffer[word * length + offset] = words[word].charCodeAt(offset) - 97;
+    }
+  }
+  return buffer;
+}
+
+export function makeAsciiKernel(guesses, answers, length) {
+  const left = packLetters(guesses, length);
+  const right = packLetters(answers, length);
+  const counts = new Uint8Array(26);
+  const powers = Array.from({ length }, (_, index) => 3 ** index);
+  return (guess, answer) => {
+    const g = guess * length;
+    const a = answer * length;
+    counts.fill(0);
+    let result = 0;
+    let exact = 0;
+    for (let index = 0; index < length; index++) {
+      if (left[g + index] === right[a + index]) {
+        result += 2 * powers[index];
+        exact |= 1 << index;
+      } else {
+        counts[right[a + index]]++;
+      }
+    }
+    for (let index = 0; index < length; index++) {
+      const letter = left[g + index];
+      if ((exact & (1 << index)) === 0 && counts[letter] > 0) {
+        result += powers[index];
+        counts[letter]--;
+      }
+    }
+    return result;
+  };
+}
+
+export class Scores {
+  constructor(guesses, answers, length, { bytes = 24 * 1024 ** 2, accelerate = true } = {}) {
+    this.kernel = accelerate
+      ? makeAsciiKernel(guesses, answers, length)
+      : (guess, answer) => score(guesses[guess], answers[answer]);
+    this.length = length;
+    this.answers = answers.length;
+    this.ArrayType = length <= 5 ? Uint8Array : Uint16Array;
+    this.block = 256;
+    this.blocks = Math.ceil(this.answers / this.block);
+    this.limit = Math.max(0, Math.floor(bytes / (this.block * this.ArrayType.BYTES_PER_ELEMENT)));
+    this.cache = new Map();
+  }
+
+  get(guess, answer) {
+    if (this.limit === 0) return this.kernel(guess, answer);
+    const block = Math.floor(answer / this.block);
+    const key = guess * this.blocks + block;
+    let page = this.cache.get(key);
+    if (page) {
+      this.cache.delete(key);
+    } else {
+      const first = block * this.block;
+      page = new this.ArrayType(Math.min(this.block, this.answers - first));
+      for (let offset = 0; offset < page.length; offset++) {
+        page[offset] = this.kernel(guess, first + offset);
+      }
+      if (this.cache.size >= this.limit) this.cache.delete(this.cache.keys().next().value);
+    }
+    this.cache.set(key, page);
+    return page[answer % this.block];
+  }
+
+  // Dense traversal amortizes LRU bookkeeping across a whole block.
+  row(guess, into = new this.ArrayType(this.answers)) {
+    for (let block = 0; block < this.blocks; block++) {
+      const first = block * this.block;
+      this.get(guess, first);
+      const page = this.cache.get(guess * this.blocks + block);
+      if (page) into.set(page, first);
+      else for (let i = first; i < Math.min(first + this.block, this.answers); i++) {
+        into[i] = this.kernel(guess, i);
+      }
+    }
+    return into;
+  }
+}
