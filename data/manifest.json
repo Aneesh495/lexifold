@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "inputs": {
+    "scowl-debian.tar.gz": "5587667caa20c4891390c2d42dbb4d5c4c3f41bee77af1457ece3ba23fb859cc",
+    "wordfreq.whl": "4b1c6ecffc6198be3396d5cf871c4423ca71c907c231348d352dd54d62b97473"
+  },
+  "profiles": {
+    "en-US-3.json": {
+      "guesses": 792,
+      "answers": 553,
+      "sha256": "e8815f196941046886341c524bf11f9eeb4079eebd0ce877c462e60de92ba9b5"
+    },
+    "en-US-4.json": {
+      "guesses": 3168,
+      "answers": 1719,
+      "sha256": "785693192cee5d95c779cd3dd22b7cb331872b24242c1fc35184bf9c7d3ecf1c"
+    },
+    "en-US-5.json": {
+      "guesses": 6421,
+      "answers": 2585,
+      "sha256": "9f6d39c45ea91baf03c3bb5f1464bb028efe1af5000ac39e836a9d1e22af6104"
+    },
+    "en-US-6.json": {
+      "guesses": 10742,
+      "answers": 3293,
+      "sha256": "6f1add9e73369f2c880010cf00cc6255b2be242e7059d5b61070c55deab22162"
+    },
+    "en-US-7.json": {
+      "guesses": 15385,
+      "answers": 3576,
+      "sha256": "711fe3910532d10db8165653357c24013b722ad30dad684556aae5dcf7d3854e"
+    },
+    "en-US-8.json": {
+      "guesses": 17351,
+      "answers": 3283,
+      "sha256": "c85ba1d42d4c4a9d37f171d31861f88e852431ab1f387a095d3f251e9d05db70"
+    },
+    "en-GB-3.json": {
+      "guesses": 789,
+      "answers": 553,
+      "sha256": "c5cb506623be11202416b0068b3cd16ab1cfe2cff333a4b777ce2c4027ba4e1c"
+    },
+    "en-GB-4.json": {
+      "guesses": 3151,
+      "answers": 1717,
+      "sha256": "75cb242927eacde0b1e5eaa8ecb4f23ac44f8867b296ada93d4abd4ac19672b6"
+    },
+    "en-GB-5.json": {
+      "guesses": 6397,
+      "answers": 2571,
+      "sha256": "9bf5ac0d729e07711ae9878ba4943981b701ceacedcc10ce94e0214fd817d9ce"
+    },
+    "en-GB-6.json": {
+      "guesses": 10717,
+      "answers": 3292,
+      "sha256": "a2384af6b9afcf7301d9907752514bec5a2a741006b9a0668edd1e26d297bd02"
+    },
+    "en-GB-7.json": {
+      "guesses": 15338,
+      "answers": 3567,
+      "sha256": "a30b3f24570a70baf2c4c89e431ce3466978a47acb174855bd6802a02a33944f"
+    },
+    "en-GB-8.json": {
+      "guesses": 17274,
+      "answers": 3250,
+      "sha256": "e8d864b92a44394a8824ed9673a8be3f3def2096f6e23be1975437498eb2b6fc"
+    }
+  }
+}
