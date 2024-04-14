@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#211931">
+  <title>Lexifold · Word deduction studio</title>
+  <link rel="icon" href="/web/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell top-line">
+      <a class="brand" href="/" aria-label="Lexifold home"><img src="/web/mark.svg" alt="" width="37" height="37">Lexifold</a>
+      <nav aria-label="Workspace"><a href="#studio" aria-current="page">Studio</a><a href="#proof">Proof explorer</a></nav>
+      <button class="button quiet" id="sound" aria-pressed="false">Sound off</button>
+    </div>
+  </header>
+
+  <main id="studio" class="shell" tabindex="-1">
+    <section class="intro">
+      <div><p class="eyebrow">WORD DEDUCTION STUDIO</p><h1>Make every clue count.</h1></div>
+      <div class="intro-actions">
+        <button class="button outline" id="tools-toggle">Challenge files</button>
+        <button class="button primary" id="settings-toggle">New session <span aria-hidden="true">↗</span></button>
+      </div>
+    </section>
+    <div id="fatal" class="error" hidden role="alert"></div>
+    <div class="workspace">
+      <section class="board card" aria-labelledby="round-heading">
+        <div class="board-top">
+          <div><p class="eyebrow" id="pack-label">LEXICON</p><h2 id="round-heading">Play a round</h2></div>
+          <div class="turn-badge" id="round-budget"></div>
+        </div>
+        <div class="mode-strip" role="group" aria-label="Session type">
+          <button data-kind="solo" aria-pressed="true">Play</button>
+          <button data-kind="manual" aria-pressed="false">Observe</button>
+          <button data-kind="step" aria-pressed="false">Solver</button>
+          <button data-kind="race" aria-pressed="false">Race</button>
+        </div>
+        <div class="board-details"><span id="profile-label"></span><span id="challenge-label"></span></div>
+        <ol id="turns" aria-label="Observations"></ol>
+        <p class="end" id="result" role="status" hidden></p>
+        <form id="guess-form">
+          <label for="guess" id="guess-label">Your guess</label>
+          <div class="entry">
+            <input id="guess" type="text" required autocapitalize="characters" autocomplete="off" spellcheck="false">
+            <button class="button primary" id="submit">Submit guess</button>
+          </div>
+          <fieldset id="manual-tiles" hidden>
+            <legend>Feedback · select a tile to cycle</legend>
+            <div id="tile-editor" class="tiles"></div>
+          </fieldset>
+          <div id="form-error" role="alert" class="error" hidden></div>
+        </form>
+        <div class="inline-tools">
+          <button class="button outline" id="bot-step" hidden>Run solver turn</button>
+          <button class="button outline" id="undo" hidden>Undo observation</button>
+          <button class="button outline" id="reveal" hidden>Reveal answer</button>
+        </div>
+        <section id="race" hidden aria-label="Bot history">
+          <div class="minor-heading"><h3>Bot lane</h3><span id="bot-status" role="status"></span></div>
+          <ol id="bot-turns"></ol>
+        </section>
+        <ul class="legend" aria-label="Feedback key">
+          <li><i class="mark mark-0" aria-hidden="true">·</i> Absent</li>
+          <li><i class="mark mark-1" aria-hidden="true">↔</i> Elsewhere</li>
+          <li><i class="mark mark-2" aria-hidden="true">✓</i> Exact</li>
+        </ul>
+      </section>
+      <aside class="analysis card" aria-labelledby="analysis-heading">
+        <div class="aside-top"><p class="eyebrow">SESSION ANALYSIS</p><h2 id="analysis-heading">Candidate space</h2>
+          <p class="aside-note" id="review-label">Current state</p>
+        </div>
+        <div class="stats">
+          <div><span id="candidate-count">…</span><small>Matching answers</small></div>
+          <div><span id="candidate-bits">…</span><small>Uncertainty · bits</small></div>
+        </div>
+        <div class="policy">
+          <div class="minor-heading"><h3>Next move</h3><button class="text-button" id="analyze">Analyze</button></div>
+          <div class="control"><label for="objective">Objective</label><select id="objective"><option value="success">Success first</option><option value="minimax">Fewest worst-case turns</option></select></div>
+          <div id="analysis-status" class="aside-note" role="status">Load a session to compute a recommendation.</div>
+          <div id="recommendation" hidden>
+            <div class="recommendation"><output id="opener"></output><button class="text-button" id="use-opener">Use guess</button></div>
+            <p class="aside-note" id="bounds"></p>
+            <p class="aside-note" id="comparison"></p>
+            <div id="alternatives"></div>
+          </div>
+        </div>
+        <div class="distribution">
+          <div class="minor-heading"><h3>Feedback branches</h3><span id="branch-label"></span></div>
+          <ul id="branches"></ul>
+          <p id="bias" class="aside-note"></p>
+        </div>
+      </aside>
+    </div>
+    <section id="proof" class="card proof" aria-labelledby="proof-heading">
+      <div><p class="eyebrow">SOLVER EVIDENCE</p><h2 id="proof-heading">Decision-tree explorer</h2></div>
+      <p>Follow feedback through a certified tree. Leaves show the outcome reached under that policy.</p>
+      <div id="proof-controls"><button class="button outline" id="load-proof">Open proof explorer</button></div>
+      <div id="proof-view" hidden></div>
+      <p><a href="/docs/solver.md">Solver specification</a> · <a href="/docs/corpus.md">Corpus and rights</a> · <a href="/evidence/summary.json">Benchmark summary (JSON)</a></p>
+    </section>
+  </main>
+  <footer class="shell">Lexifold <span>Local word deduction and policy analysis.</span></footer>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-heading">
+    <form id="settings-form">
+      <p class="eyebrow">SESSION SETUP</p><h2 id="settings-heading">New session</h2>
+      <div class="fields">
+        <label>Source<select id="source"><option value="builtin">Built-in lexicon</option><option value="tiny">Lab sampler</option><option value="custom" hidden>Imported pack</option></select></label>
+        <label>Locale<select id="locale"><option value="en-US">US English</option><option value="en-GB">UK English</option></select></label>
+        <label>Word length<select id="length"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option></select></label>
+        <label>Guess limit<input id="horizon" type="number" min="1" max="12" value="6" required></label>
+        <label>Legal guesses<select id="legality"><option value="open">Open</option><option value="hints">Revealed hints</option><option value="consistent">Clue consistency</option></select></label>
+        <label>Answer prior<select id="prior"><option value="uniform">Uniform</option><option value="frequency">Word frequency</option></select></label>
+      </div>
+      <p class="error" id="settings-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="button outline" data-close="settings-dialog">Cancel</button><button class="button primary">Start session</button></div>
+    </form>
+  </dialog>
+  <dialog id="files-dialog" aria-labelledby="files-heading">
+    <p class="eyebrow">PORTABLE SESSIONS</p><h2 id="files-heading">Challenge files</h2>
+    <p>Import a word pack, a challenge seed, or a saved session. Sharing a challenge seed shares a reproducible round.</p>
+    <label for="file-input">Lexifold JSON</label>
+    <input id="file-input" type="file" accept=".json,application/json">
+    <p id="file-status" role="status"></p>
+    <div class="file-buttons">
+      <button class="button outline" id="export-pack">Export pack</button>
+      <button class="button outline" id="export-challenge">Export challenge</button>
+      <button class="button outline" id="export-snapshot">Export snapshot</button>
+    </div>
+    <div class="dialog-actions"><button class="button primary" data-close="files-dialog">Done</button></div>
+  </dialog>
+  <script type="module" src="/web/studio.mjs"></script>
+</body>
+</html>
