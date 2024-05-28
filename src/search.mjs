@@ -1,5 +1,3 @@
-import { Mask } from './mask.mjs';
-
 export const FAILURE_PENALTY = 1;
 export const NONE = Infinity;
 
@@ -79,7 +77,7 @@ export function minimax(model, initial, given = {}) {
   const settings = context(given);
   function recurse(state) {
     if (state.candidates.count === 0 || state.solved) return { value: 0, guesses: [] };
-    if (state.remaining < 1) return { value: NONE, guesses: [...state.legal] };
+    if (state.remaining < 1) return { value: NONE, guesses: [] };
     if (state.candidates.count === 1) {
       const [answer] = state.candidates;
       return { value: 1, guesses: [model.answerGuess[answer]] };
@@ -173,6 +171,3 @@ export function success(model, initial, given = {}) {
   return { ...result, explored: settings.explored, branches: settings.branches, lookup: recurse };
 }
 
-export function probeState(model, state, ids, legal, remaining) {
-  return { ...state, candidates: Mask.from(model.answerWords.length, ids), legal, remaining };
-}
