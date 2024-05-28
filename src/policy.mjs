@@ -1,4 +1,3 @@
-import { decode } from './feedback.mjs';
 import { FAILURE_PENALTY, minimax, success, SearchInterrupted } from './search.mjs';
 
 export const policyIds = ['frequency', 'entropy', 'greedy', 'worst', 'rollout', 'posterior'];
@@ -205,7 +204,7 @@ export function inspectRecommendation(model, state, { objective, probe, budget =
     if (bounds.exact && ties?.length > 1) comparison += ` ${ties.length} equally optimal openers.`;
     if (bounds.cost !== undefined) comparison += ` Exact charged mean ${bounds.cost}/${bounds.mass}.`;
     const boundsText = objective === 'minimax'
-      ? `Worst-case turns: ${bounds.worstLower} to ${bounds.worstUpper ?? 'uncertified'}.`
+      ? `Best achievable worst case: ${bounds.worstLower} to ${bounds.worstUpper ?? 'uncertified'}.`
       : `Success bounds: ${(100 * bounds.winLower / total).toFixed(1)}% to ${(100 * bounds.winUpper / total).toFixed(1)}%.`;
     return { ...result, status, bounds, boundsText, comparison, alternatives, ties };
   };
@@ -224,7 +223,7 @@ export function inspectRecommendation(model, state, { objective, probe, budget =
       const ties = result.guesses.map(id => model.guesses[id]);
       if (objective === 'minimax') {
         if (!Number.isFinite(result.value)) return describeWithBounds(guess, {
-          ...fallback(guess), worstUpper: null, exact: true,
+          ...fallback(guess), worstLower: state.remaining + 1, worstUpper: null, exact: true,
         }, 'Proved infeasible in the remaining turns', alternatives, entropyWord, ties);
         const picked = result.guesses[0];
         return describeWithBounds(picked, { ...fallback(picked), worstLower: result.value,
@@ -240,6 +239,3 @@ export function inspectRecommendation(model, state, { objective, probe, budget =
   return describeWithBounds(guess, fallback(guess), 'Heuristic · bounded recommendation', alternatives, entropyWord);
 }
 
-export function formatCode(code, length) {
-  return decode(code, length).join('');
-}
