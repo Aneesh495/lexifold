@@ -1,9 +1,10 @@
 import { FAILURE_PENALTY, minimax, success, SearchInterrupted } from './search.mjs';
 
-export const policyIds = ['frequency', 'entropy', 'greedy', 'worst', 'rollout', 'posterior'];
+export const policyIds = ['frequency', 'entropy', 'greedy', 'worst', 'rollout', 'posterior', 'guarded'];
 export const policyLabels = {
   frequency: 'Word frequency', entropy: 'Maximum entropy', greedy: 'Greedy partitions',
   worst: 'Smallest worst branch', rollout: 'Two-step rollout', posterior: 'Horizon-aware posterior',
+  guarded: 'Horizon guard',
 };
 export const POLICY_VERSION = 1;
 
@@ -140,13 +141,22 @@ export function choose(model, state, policy, options = {}) {
     return model.answerGuess[ids.reduce((a, b) => model.weights[b] > model.weights[a] ? b : a)];
   }
   const settings = { all: ids.length === model.answerWords.length, ...options };
-  if (policy === 'posterior' && state.remaining === 2) {
-    const actions = actionPool(model, state, ids, settings.all, settings.probeLimit ?? 180);
-    let best = { guess: Infinity, secure: -1, residue: Infinity };
+  if (policy === 'guarded' && state.remaining > 2) {
+    if (ids.length <= 24) return rank(model, state, 'worst', { ...settings, all: true, count: 1 })[0].guess;
+    return choose(model, state, 'posterior', settings);
+  }
+  if ((policy === 'posterior' || policy === 'guarded') && state.remaining === 2) {
+    const actions = actionPool(model, state, ids, policy === 'guarded' || settings.all, settings.probeLimit ?? 180);
+    let best = { guess: Infinity, secure: -1, residue: Infinity, immediate: -1 };
     for (const [index, guess] of actions.entries()) {
       if (index % 32 === 0 && performance.now() >= deadline) throw new SearchInterrupted();
       const result = rolloutScore(model, state, guess, deadline);
-      if (result.secure > best.secure || (result.secure === best.secure && result.guess < best.guess)) best = result;
+      const answer = model.guessAnswer[guess];
+      const immediate = state.candidates.has(answer) ? model.weights[answer] : 0;
+      if (result.secure > best.secure || (result.secure === best.secure
+          && (immediate > best.immediate || (immediate === best.immediate && guess < best.guess)))) {
+        best = { ...result, immediate };
+      }
     }
     return best.guess;
   }
@@ -216,7 +226,7 @@ export function inspectRecommendation(model, state, { objective, probe, budget =
     const ranked = rank(model, state, 'entropy', { deadline, count: 4 });
     alternatives = ranked.map(entry => ({ word: model.guesses[entry.guess], bits: entry.bits }));
     entropyWord = alternatives[0].word;
-    guess = choose(model, state, objective === 'minimax' ? 'worst' : 'posterior', { deadline, all: false });
+    guess = choose(model, state, objective === 'minimax' ? 'worst' : 'guarded', { deadline, all: false });
     if (state.candidates.count <= 18 && state.legal.count <= 3000) {
       const solver = objective === 'minimax' ? minimax : success;
       const result = solver(model, state, { deadline, maxStates: 4500 });
