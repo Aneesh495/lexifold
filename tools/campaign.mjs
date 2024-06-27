@@ -94,7 +94,7 @@ for (const profile of smallCases()) {
 await write('tiny.json', { packHash: inputHashes.tiny, cases: small });
 const bounds = rootProof && ['uniform', 'frequency'].map(prior => {
   const eligible = summary.filter(run => run.datasetId === mainDataset && run.profile.mode === 'open'
-    && run.profile.prior === prior && run.outcome === 'completed' && run.scores.failIds.length === 0);
+    && run.outcome === 'completed' && run.scores.failIds.length === 0);
   eligible.sort((a, b) => a.scores.metrics[prior].cost - b.scores.metrics[prior].cost);
   const winner = eligible[0];
   if (!winner) return { prior, status: 'unverified', reason: 'No all-answer policy is available for this prior.' };

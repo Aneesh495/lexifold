@@ -117,7 +117,7 @@ async function main(directory) {
     for (const [index, prior] of ['uniform', 'frequency'].entries()) {
       const claim = summary.bounds[index];
       const candidates = checked.filter(run => run.datasetId === mainDataset
-        && run.profile.mode === 'open' && run.profile.prior === prior && !run.scores.failIds.length);
+        && run.profile.mode === 'open' && !run.scores.failIds.length);
       candidates.sort((a, b) => a.scores.metrics[prior].cost - b.scores.metrics[prior].cost);
       if (!candidates.length) {
         expect(claim.prior === prior && claim.status === 'unverified', 'missing honest bound status');

@@ -159,6 +159,27 @@ export function independentRollup(pack, profile, outcomes) {
     maxSolved: wins.reduce((max, row) => Math.max(max, row.turns), 0), histogram, failIds, metrics };
 }
 
+function refutesThree(pack, parts) {
+  let largest = [];
+  let lowest = Infinity;
+  for (const [code, words] of parts) {
+    if (words.length > largest.length || (words.length === largest.length && code < lowest)) {
+      largest = words;
+      lowest = code;
+    }
+  }
+  if (largest.length <= 1) return false;
+  return pack.guesses.every(probe => {
+    const outputs = new Set();
+    for (const target of largest) {
+      const feedback = oracle(probe, target);
+      if (outputs.has(feedback)) return true;
+      outputs.add(feedback);
+    }
+    return false;
+  });
+}
+
 export function independentRoot(pack, profile) {
   const words = pack.answers.map(([word]) => word);
   const frequencies = weightOf(pack, 'frequency');
@@ -167,12 +188,14 @@ export function independentRoot(pack, profile) {
   for (let i = 0; i < profile.horizon; i++) caps.push(Math.min(words.length, 1 + cap * caps.at(-1)));
   const result = { worst: { lower: Infinity, witness: null }, uniform: { lower: Infinity, witness: null },
     frequency: { lower: Infinity, witness: null }, openers: pack.guesses.length,
-    branchingCap: cap, horizon: profile.horizon };
+    branchingCap: cap, horizon: profile.horizon, depthThreeRefuted: 0 };
   for (const guess of pack.guesses) {
     const parts = buckets(words, guess);
     const initial = parts.get(cap) ?? [];
     parts.delete(cap);
-    let worst = 1;
+    const refuted = refutesThree(pack, parts);
+    if (refuted) result.depthThreeRefuted++;
+    let worst = refuted ? 4 : 1;
     let frequency = initial.reduce((sum, word) => sum + frequencies.get(word), 0);
     let uniform = initial.length;
     for (const branch of parts.values()) {

@@ -3,7 +3,7 @@ import { defaultProfile, tinyPack, validatePack } from '../src/pack.mjs';
 
 export const mainDataset = 'main-us5';
 export const dataVersion = 1;
-const policyNames = ['frequency', 'entropy', 'greedy', 'worst', 'rollout', 'posterior'];
+const policyNames = ['frequency', 'entropy', 'greedy', 'worst', 'rollout', 'posterior', 'guarded'];
 
 async function builtin(locale) {
   return validatePack(JSON.parse(await readFile(new URL(`../data/${locale}-5.json`, import.meta.url))));
