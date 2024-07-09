@@ -11,7 +11,7 @@ const content = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.md': 'text/plain', '.txt': 'text/plain',
 };
 const port = Number(process.env.PORT ?? 4173);
-createServer(async (request, response) => {
+const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, 'http://localhost').pathname;
     const allowed = /^\/(?:web|src|data|evidence|docs)\/[a-zA-Z0-9_./-]+$/;
@@ -25,10 +25,12 @@ createServer(async (request, response) => {
     if (!mime) throw Error();
     response.writeHead(200, { 'Content-Type': mime, 'Content-Length': info.size,
       'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache',
+      'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'",
       'Service-Worker-Allowed': '/' });
     if (request.method === 'HEAD') response.end();
     else createReadStream(file).on('error', () => response.destroy()).pipe(response);
   } catch {
     response.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
   }
-}).listen(port, '127.0.0.1', () => console.log(`Lexifold http://127.0.0.1:${port}`));
+});
+server.listen(port, '127.0.0.1', () => console.log(`Lexifold http://127.0.0.1:${server.address().port}`));

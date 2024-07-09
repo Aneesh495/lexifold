@@ -2,6 +2,7 @@ NODE ?= node
 PORT ?= 4173
 RUN ?= evidence/campaign
 SMOKE ?= runs/smoke
+UI ?= runs/ui
 
 .PHONY: bootstrap doctor start build test ui-test demo score-oracle solve exhaustive-replay bench acceptance verify negative-controls inspect-tree docs release
 
@@ -21,7 +22,7 @@ test:
 	$(NODE) --test test/*.test.mjs
 
 ui-test:
-	$(NODE) tools/ui-test.mjs
+	$(NODE) tools/ui-test.mjs $(UI)
 
 demo:
 	$(NODE) tools/demo.mjs
@@ -38,7 +39,9 @@ exhaustive-replay:
 bench:
 	$(NODE) tools/campaign.mjs full $(RUN)
 
-acceptance: test score-oracle bench verify
+acceptance: test score-oracle
+	$(NODE) tools/campaign.mjs full $(RUN)
+	$(NODE) tools/verify.mjs $(RUN)
 
 verify:
 	$(NODE) tools/verify.mjs $(RUN)

@@ -2,3 +2,5 @@
 /node_modules/
 /runs/
 .DS_Store
+/.dist-*/
+/.build-lock/

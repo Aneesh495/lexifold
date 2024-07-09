@@ -1,4 +1,5 @@
 import { score } from './feedback.mjs';
+import { validateProfile } from './pack.mjs';
 
 const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 export const nonce = () => hex(crypto.getRandomValues(new Uint8Array(16)));
@@ -10,9 +11,10 @@ export async function digest(value) {
 
 export async function makeChallenge(pack, rules, seed = nonce()) {
   if (typeof seed !== 'string' || !/^[0-9a-f]{32}$/.test(seed)) throw new Error('Invalid challenge seed.');
+  const profile = validateProfile(rules);
   const packId = await digest(pack);
-  const id = (await digest({ packId, rules, seed })).slice(0, 16);
-  return { version: 1, packId, rules, seed, id };
+  const id = (await digest({ packId, rules: profile, seed })).slice(0, 16);
+  return { version: 1, packId, rules: profile, seed, id };
 }
 
 export async function openHost(pack, challenge) {
