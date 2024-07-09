@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,8 +11,12 @@ export const json = value => JSON.stringify(value) + '\n';
 export async function atomic(file, bytes) {
   await mkdir(dirname(file), { recursive: true });
   const temp = `${file}.${randomUUID()}.tmp`;
-  await writeFile(temp, bytes, { flag: 'wx' });
-  await rename(temp, file);
+  try {
+    await writeFile(temp, bytes, { flag: 'wx' });
+    await rename(temp, file);
+  } finally {
+    await rm(temp, { force: true });
+  }
 }
 
 export async function readJson(file) {
@@ -20,7 +24,7 @@ export async function readJson(file) {
 }
 
 export async function sourceIdentity() {
-  const paths = ['package.json', 'Makefile', 'data/manifest.json'];
+  const paths = ['package.json', 'package-lock.json', 'Makefile', 'data/manifest.json'];
   for (const dir of ['src', 'tools', 'web', 'test']) {
     for (const entry of await readdir(join(project, dir), { withFileTypes: true })) {
       if (entry.isFile()) paths.push(`${dir}/${entry.name}`);
