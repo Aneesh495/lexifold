@@ -1,6 +1,6 @@
 export const limits = Object.freeze({
   lengths: [3, 4, 5, 6, 7, 8], maxHorizon: 12, maxGuesses: 30000, maxAnswers: 12000,
-  maxWeight: 1000000, maxImportBytes: 2 * 1024 * 1024,
+  maxWeight: 100000000, maxImportBytes: 2 * 1024 * 1024,
 });
 export const locales = ['en-US', 'en-GB'];
 export const modes = ['open', 'hints', 'consistent'];
@@ -47,7 +47,7 @@ export function validatePack(input) {
     word(answer);
     if (!lookup.has(answer) || answers.has(answer)) throw new Error('Answers must be unique legal guesses.');
     if (!Number.isInteger(weight) || weight < 1 || weight > limits.maxWeight) {
-      throw new Error('Answer weights must be positive integers up to 1,000,000.');
+      throw new Error('Answer weights must be positive integers up to 100,000,000.');
     }
     answers.set(answer, weight);
   }
