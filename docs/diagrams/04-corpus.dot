@@ -1,0 +1,19 @@
+digraph Lexifold {
+  graph [label="Corpus preparation", labelloc=t, fontsize=18, rankdir=TB, bgcolor="#fffdfa", pad=0.2, nodesep=0.32, ranksep=0.50, fontname="Helvetica"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", color="#614783", fontcolor="#211931", fillcolor="#eee5f6"];
+  edge [fontname="Helvetica", fontsize=10, color="#705489", fontcolor="#4c3a62"];
+  n0 [label="SCOWL archive", fillcolor="#d9f573"];
+  n1 [label="wordfreq wheel"];
+  n2 [label="Check raw SHA-256"];
+  n3 [label="Read dialect and tier"];
+  n4 [label="Read centibel bucket"];
+  n5 [label="Intersect and round"];
+  n6 [label="Pack and manifest"];
+  n0 -> n2 [label="dictionary bytes"];
+  n1 -> n2 [label="frequency bytes"];
+  n2 -> n3 [label="levels through 70"];
+  n2 -> n4 [label="large English"];
+  n3 -> n5 [label="eligible memberships"];
+  n4 -> n5 [label="frequency weights"];
+  n5 -> n6 [label="canonical JSON"];
+}

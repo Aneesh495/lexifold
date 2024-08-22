@@ -1,0 +1,19 @@
+digraph Lexifold {
+  graph [label="Lexifold system", labelloc=t, fontsize=18, rankdir=TB, bgcolor="#fffdfa", pad=0.2, nodesep=0.32, ranksep=0.50, fontname="Helvetica"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", color="#614783", fontcolor="#211931", fillcolor="#eee5f6"];
+  edge [fontname="Helvetica", fontsize=10, color="#705489", fontcolor="#4c3a62"];
+  n0 [label="Player or observer", fillcolor="#d9f573"];
+  n1 [label="Browser studio"];
+  n2 [label="Challenge host"];
+  n3 [label="Rules and posterior"];
+  n4 [label="Analysis worker"];
+  n5 [label="Offline verifier"];
+  n6 [label="Decision-tree viewer"];
+  n0 -> n1 [label="input"];
+  n1 -> n2 [label="play"];
+  n2 -> n1 [label="feedback"];
+  n1 -> n3 [label="observations"];
+  n3 -> n4 [label="worker state"];
+  n4 -> n5 [label="campaign algorithms", style=dashed];
+  n5 -> n6 [label="verified evidence"];
+}

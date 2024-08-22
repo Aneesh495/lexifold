@@ -1,0 +1,19 @@
+digraph Lexifold {
+  graph [label="Duplicate-aware scoring", labelloc=t, fontsize=18, rankdir=TB, bgcolor="#fffdfa", pad=0.2, nodesep=0.32, ranksep=0.50, fontname="Helvetica"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", color="#614783", fontcolor="#211931", fillcolor="#eee5f6"];
+  edge [fontname="Helvetica", fontsize=10, color="#705489", fontcolor="#4c3a62"];
+  n0 [label="Guess and answer", fillcolor="#d9f573"];
+  n1 [label="Reserve exact positions"];
+  n2 [label="Count unmatched answer letters"];
+  n3 [label="Consume one copy per misplaced letter"];
+  n4 [label="Leave unmatched slots absent"];
+  n5 [label="Encode little-endian trits"];
+  n6 [label="Independent slot oracle"];
+  n0 -> n1 [label="both words"];
+  n1 -> n2 [label="remaining letters"];
+  n2 -> n3 [label="left-to-right"];
+  n3 -> n4 [label="unconsumed guesses"];
+  n4 -> n5 [label="all marks"];
+  n0 -> n6 [label="same words", style=dashed];
+  n6 -> n5 [label="compare code", style=dashed];
+}

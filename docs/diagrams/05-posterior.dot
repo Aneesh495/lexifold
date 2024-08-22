@@ -1,0 +1,18 @@
+digraph Lexifold {
+  graph [label="Posterior update", labelloc=t, fontsize=18, rankdir=TB, bgcolor="#fffdfa", pad=0.2, nodesep=0.32, ranksep=0.50, fontname="Helvetica"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", color="#614783", fontcolor="#211931", fillcolor="#eee5f6"];
+  edge [fontname="Helvetica", fontsize=10, color="#705489", fontcolor="#4c3a62"];
+  n0 [label="Previous answer and legal masks", fillcolor="#d9f573"];
+  n1 [label="Observed guess and code"];
+  n2 [label="Filter previous answers"];
+  n3 [label="No matching answer"];
+  n4 [label="Irreducible conflict and nearby codes"];
+  n5 [label="Filter legal guesses by selected rule"];
+  n6 [label="Normalize surviving answer weights"];
+  n0 -> n2 [label="possible answers"];
+  n1 -> n2 [label="matched scoring"];
+  n2 -> n3 [label="empty"];
+  n3 -> n4 [label="reject observation"];
+  n2 -> n5 [label="nonempty"];
+  n5 -> n6 [label="commit row"];
+}

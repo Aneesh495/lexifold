@@ -1,0 +1,18 @@
+digraph Lexifold {
+  graph [label="Benchmark campaign", labelloc=t, fontsize=18, rankdir=TB, bgcolor="#fffdfa", pad=0.2, nodesep=0.32, ranksep=0.50, fontname="Helvetica"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", color="#614783", fontcolor="#211931", fillcolor="#eee5f6"];
+  edge [fontname="Helvetica", fontsize=10, color="#705489", fontcolor="#4c3a62"];
+  n0 [label="Frozen workload plan", fillcolor="#d9f573"];
+  n1 [label="Canonical dictionary"];
+  n2 [label="Build one tree per policy"];
+  n3 [label="Replay every answer"];
+  n4 [label="Roll up scores and latency"];
+  n5 [label="Attach source and input hashes"];
+  n6 [label="Commit evidence manifest"];
+  n0 -> n2 [label="configured profiles"];
+  n1 -> n2 [label="model inputs"];
+  n2 -> n3 [label="tree"];
+  n3 -> n4 [label="each terminal"];
+  n4 -> n5 [label="evidence files"];
+  n5 -> n6 [label="atomic final write"];
+}

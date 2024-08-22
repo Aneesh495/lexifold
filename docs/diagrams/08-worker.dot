@@ -1,0 +1,18 @@
+digraph Lexifold {
+  graph [label="Analysis worker lifecycle", labelloc=t, fontsize=18, rankdir=TB, bgcolor="#fffdfa", pad=0.2, nodesep=0.32, ranksep=0.50, fontname="Helvetica"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", color="#614783", fontcolor="#211931", fillcolor="#eee5f6"];
+  edge [fontname="Helvetica", fontsize=10, color="#705489", fontcolor="#4c3a62"];
+  n0 [label="Studio sends public state", fillcolor="#d9f573"];
+  n1 [label="Reconstruct local model"];
+  n2 [label="Emit bounded preview"];
+  n3 [label="Rank and search"];
+  n4 [label="Publish final result and status"];
+  n5 [label="Cancel current worker"];
+  n6 [label="Disregard stale callbacks"];
+  n0 -> n1 [label="pack, rules and history"];
+  n1 -> n2 [label="quick legal candidate"];
+  n2 -> n3 [label="remaining time"];
+  n3 -> n4 [label="exact or bounded"];
+  n2 -> n5 [label="user cancel"];
+  n5 -> n6 [label="terminate and clear handle"];
+}

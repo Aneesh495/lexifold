@@ -1,0 +1,19 @@
+digraph Lexifold {
+  graph [label="Portable challenges and race", labelloc=t, fontsize=18, rankdir=TB, bgcolor="#fffdfa", pad=0.2, nodesep=0.32, ranksep=0.50, fontname="Helvetica"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", color="#614783", fontcolor="#211931", fillcolor="#eee5f6"];
+  edge [fontname="Helvetica", fontsize=10, color="#705489", fontcolor="#4c3a62"];
+  n0 [label="Canonical pack and rules", fillcolor="#d9f573"];
+  n1 [label="Seed and pack digest"];
+  n2 [label="Challenge ID"];
+  n3 [label="Deterministic answer selection"];
+  n4 [label="Human observations"];
+  n5 [label="Bot observations"];
+  n6 [label="Race result"];
+  n0 -> n1 [label="input identity"];
+  n1 -> n2 [label="SHA-256 prefix"];
+  n2 -> n3 [label="rejection sampling"];
+  n3 -> n4 [label="shared feedback"];
+  n3 -> n5 [label="shared feedback"];
+  n4 -> n6 [label="human turns"];
+  n5 -> n6 [label="bot turns"];
+}
