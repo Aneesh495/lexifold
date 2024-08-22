@@ -1,0 +1,18 @@
+digraph Lexifold {
+  graph [label="Independent proof and explorer", labelloc=t, fontsize=18, rankdir=TB, bgcolor="#fffdfa", pad=0.2, nodesep=0.32, ranksep=0.50, fontname="Helvetica"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", color="#614783", fontcolor="#211931", fillcolor="#eee5f6"];
+  edge [fontname="Helvetica", fontsize=10, color="#705489", fontcolor="#4c3a62"];
+  n0 [label="Committed evidence", fillcolor="#d9f573"];
+  n1 [label="Verify source and corpus identity"];
+  n2 [label="Independent scorer and policy replay"];
+  n3 [label="Independent tiny and global bounds"];
+  n4 [label="Reject altered semantic claims"];
+  n5 [label="Export verified proof view"];
+  n6 [label="Follow feedback branches"];
+  n0 -> n1 [label="manifest"];
+  n1 -> n2 [label="canonical files"];
+  n2 -> n3 [label="checked tree"];
+  n3 -> n4 [label="on mismatch"];
+  n3 -> n5 [label="on success"];
+  n5 -> n6 [label="explorer"];
+}

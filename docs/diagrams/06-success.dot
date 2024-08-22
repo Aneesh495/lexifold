@@ -1,0 +1,19 @@
+digraph Lexifold {
+  graph [label="Weighted success recurrence", labelloc=t, fontsize=18, rankdir=TB, bgcolor="#fffdfa", pad=0.2, nodesep=0.32, ranksep=0.50, fontname="Helvetica"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", color="#614783", fontcolor="#211931", fillcolor="#eee5f6"];
+  edge [fontname="Helvetica", fontsize=10, color="#705489", fontcolor="#4c3a62"];
+  n0 [label="Candidate mass and budget", fillcolor="#d9f573"];
+  n1 [label="Enumerate legal guesses"];
+  n2 [label="Partition by feedback"];
+  n3 [label="Immediate solved mass"];
+  n4 [label="Child solved mass and cost"];
+  n5 [label="Compare success then charged cost"];
+  n6 [label="Preserve tied actions"];
+  n0 -> n1 [label="live state"];
+  n1 -> n2 [label="one action"];
+  n2 -> n3 [label="all-exact"];
+  n2 -> n4 [label="other branches"];
+  n3 -> n5 [label="combine"];
+  n4 -> n5 [label="including failure penalty"];
+  n5 -> n6 [label="integer objective"];
+}
