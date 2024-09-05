@@ -1,0 +1,226 @@
+{
+  "input": {
+    "pack": {
+      "version": 1,
+      "name": "Lab sampler",
+      "locale": "en-US",
+      "length": 5,
+      "guesses": [
+        "allee",
+        "ample",
+        "angle",
+        "ankle",
+        "apple",
+        "apply",
+        "argle",
+        "belle",
+        "belly",
+        "cable",
+        "eagle",
+        "ladle",
+        "maple",
+        "panel",
+        "peels",
+        "plane",
+        "plate",
+        "pleat",
+        "plume",
+        "shale",
+        "slate",
+        "stale",
+        "steal",
+        "tales"
+      ],
+      "answers": [
+        [
+          "ample",
+          2
+        ],
+        [
+          "angle",
+          4
+        ],
+        [
+          "ankle",
+          3
+        ],
+        [
+          "apple",
+          6
+        ],
+        [
+          "apply",
+          2
+        ],
+        [
+          "eagle",
+          5
+        ],
+        [
+          "ladle",
+          1
+        ],
+        [
+          "maple",
+          4
+        ],
+        [
+          "plate",
+          7
+        ],
+        [
+          "plume",
+          1
+        ],
+        [
+          "shale",
+          2
+        ],
+        [
+          "slate",
+          2
+        ]
+      ]
+    },
+    "profile": {
+      "locale": "en-US",
+      "length": 5,
+      "horizon": 6,
+      "mode": "open",
+      "prior": "frequency"
+    },
+    "observations": [
+      {
+        "word": "allee",
+        "feedback": [
+          2,
+          1,
+          0,
+          0,
+          2
+        ]
+      },
+      {
+        "word": "belle",
+        "feedback": [
+          0,
+          0,
+          0,
+          2,
+          2
+        ]
+      }
+    ],
+    "probe": "peels"
+  },
+  "turns": [
+    {
+      "word": "allee",
+      "feedback": [
+        2,
+        1,
+        0,
+        0,
+        2
+      ],
+      "code": 167,
+      "candidates": 4,
+      "posteriorMass": 15
+    },
+    {
+      "word": "belle",
+      "feedback": [
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      "code": 216,
+      "candidates": 4,
+      "posteriorMass": 15
+    }
+  ],
+  "probe": {
+    "word": "peels",
+    "branches": [
+      {
+        "code": 58,
+        "count": 2,
+        "mass": 0.5333333333333333
+      },
+      {
+        "code": 57,
+        "count": 2,
+        "mass": 0.4666666666666667
+      }
+    ],
+    "bits": 0.9967916319816366,
+    "worst": 2,
+    "win": 15,
+    "cost": 35
+  },
+  "exact": {
+    "word": "apple",
+    "branches": [
+      {
+        "code": 236,
+        "count": 1,
+        "mass": 0.13333333333333333
+      },
+      {
+        "code": 218,
+        "count": 2,
+        "mass": 0.4666666666666667
+      },
+      {
+        "code": 242,
+        "count": 1,
+        "mass": 0.4
+      }
+    ],
+    "bits": 1.4294732983598406,
+    "worst": 2,
+    "status": "Exact success result",
+    "bounds": {
+      "objective": "success",
+      "winLower": 15,
+      "winUpper": 15,
+      "mass": 15,
+      "worstLower": 2,
+      "worstUpper": 4,
+      "costLower": 15,
+      "costUpper": 75,
+      "exact": true,
+      "cost": 27
+    },
+    "boundsText": "Success bounds: 100.0% to 100.0%.",
+    "comparison": "Entropy prefers ANGLE. It scores one feedback split. Lookahead also values the turns needed after each outcome. Observed PEELS: 1.00 bits, worst branch 2. Exact charged mean 27/15.",
+    "alternatives": [
+      {
+        "word": "angle",
+        "bits": 1.456564762130954
+      },
+      {
+        "word": "ankle",
+        "bits": 1.456564762130954
+      },
+      {
+        "word": "apple",
+        "bits": 1.429473298359841
+      },
+      {
+        "word": "ample",
+        "bits": 1.429473298359841
+      }
+    ],
+    "ties": [
+      "apple"
+    ]
+  },
+  "feedbackKey": [
+    "absent",
+    "elsewhere",
+    "exact"
+  ]
+}

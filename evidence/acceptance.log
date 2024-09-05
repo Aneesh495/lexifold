@@ -1,0 +1,85 @@
+node --test test/*.test.mjs
+✔ every shipped dialect and length is playable with its full native weight range (132.943083ms)
+✔ exact copies are consumed first and misplaced copies are allocated left to right (4.274666ms)
+✔ clue consistency and revealed-hints legality are different under duplicates (1.115875ms)
+✔ impossible feedback is atomic and reports conflicting turns (0.647291ms)
+✔ the game host detects a plausible but forged transcript (9.783167ms)
+✔ every objective and tie agrees with a separate exhaustive enumerator (94.877834ms)
+✔ a hard-mode hint branch removes the probe that guarantees the horizon (0.507209ms)
+✔ success probability and conditional mean can favor different actions (0.290042ms)
+✔ two repeated-letter observations make entropy and exact lookahead diverge (1.918542ms)
+✔ the verifier detects an illegal move in a structurally sound tree (0.49225ms)
+✔ solo and race get the same feedback on identical challenge IDs (15.9855ms)
+✔ forged, oversized, and version-mismatched imports are rejected (3.903583ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 209.243709
+node tools/check-oracle.mjs
+Independent scorer matched both dispatch paths on 152355 word pairs.
+node tools/campaign.mjs full evidence/campaign
+Global relaxation scanned 6421 legal openers in 9536ms
+main-us5.open.uniform.frequency 2514/2585 18ms
+main-us5.open.uniform.entropy 2563/2585 856ms
+main-us5.open.uniform.greedy 2563/2585 903ms
+main-us5.open.uniform.worst 2560/2585 873ms
+main-us5.open.uniform.rollout 2566/2585 1052ms
+main-us5.open.uniform.posterior 2571/2585 978ms
+main-us5.open.uniform.guarded 2585/2585 2020ms
+main-us5.open.frequency.frequency 2514/2585 14ms
+main-us5.open.frequency.entropy 2567/2585 854ms
+main-us5.open.frequency.greedy 2558/2585 863ms
+main-us5.open.frequency.worst 2564/2585 900ms
+main-us5.open.frequency.rollout 2568/2585 986ms
+main-us5.open.frequency.posterior 2564/2585 1054ms
+main-us5.open.frequency.guarded 2585/2585 2120ms
+main-us5.hints.uniform.frequency 2514/2585 116ms
+main-us5.hints.uniform.entropy 2564/2585 1022ms
+main-us5.hints.uniform.greedy 2564/2585 1000ms
+main-us5.hints.uniform.worst 2562/2585 1000ms
+main-us5.hints.uniform.rollout 2569/2585 1520ms
+main-us5.hints.uniform.posterior 2568/2585 1346ms
+main-us5.hints.uniform.guarded 2564/2585 1103ms
+main-us5.hints.frequency.frequency 2514/2585 108ms
+main-us5.hints.frequency.entropy 2564/2585 985ms
+main-us5.hints.frequency.greedy 2559/2585 982ms
+main-us5.hints.frequency.worst 2560/2585 986ms
+main-us5.hints.frequency.rollout 2561/2585 1418ms
+main-us5.hints.frequency.posterior 2559/2585 1157ms
+main-us5.hints.frequency.guarded 2560/2585 1122ms
+main-us5.consistent.uniform.frequency 2514/2585 271ms
+main-us5.consistent.uniform.entropy 2563/2585 1245ms
+main-us5.consistent.uniform.greedy 2562/2585 1185ms
+main-us5.consistent.uniform.worst 2559/2585 1153ms
+main-us5.consistent.uniform.rollout 2567/2585 2455ms
+main-us5.consistent.uniform.posterior 2566/2585 1206ms
+main-us5.consistent.uniform.guarded 2560/2585 1210ms
+main-us5.consistent.frequency.frequency 2514/2585 259ms
+main-us5.consistent.frequency.entropy 2563/2585 1214ms
+main-us5.consistent.frequency.greedy 2553/2585 1206ms
+main-us5.consistent.frequency.worst 2559/2585 1068ms
+main-us5.consistent.frequency.rollout 2564/2585 2417ms
+main-us5.consistent.frequency.posterior 2559/2585 1203ms
+main-us5.consistent.frequency.guarded 2556/2585 1176ms
+rare-uk5.open.uniform.frequency 822/827 6ms
+rare-uk5.open.uniform.entropy 827/827 282ms
+rare-uk5.open.uniform.greedy 827/827 276ms
+rare-uk5.open.uniform.worst 827/827 287ms
+rare-uk5.open.uniform.rollout 827/827 310ms
+rare-uk5.open.uniform.posterior 827/827 296ms
+rare-uk5.open.uniform.guarded 827/827 638ms
+rare-uk5.open.frequency.frequency 822/827 4ms
+rare-uk5.open.frequency.entropy 827/827 278ms
+rare-uk5.open.frequency.greedy 827/827 279ms
+rare-uk5.open.frequency.worst 827/827 281ms
+rare-uk5.open.frequency.rollout 827/827 324ms
+rare-uk5.open.frequency.posterior 827/827 295ms
+rare-uk5.open.frequency.guarded 827/827 645ms
+Finished 56/56 runs; data manifest fee1b519ed595b645b64efb42a7c96d630c160b3e330facfb04a0dda8e919783
+node tools/verify.mjs evidence/campaign
+Replay verified 56 policy runs and 18 tiny proofs; checking every possible opener bound
+Verified 56/56 policy runs, 18 exhaustive tiny cases, 36372 oracle actions

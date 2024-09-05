@@ -1,0 +1,8 @@
+Rejected forged exact score: claimed tiny charged cost differs
+Rejected legal-shaped bogus edge: tree partition feedback differs
+Rejected omitted real failure: failure IDs, distribution or objective rollup differs
+Rejected substituted replay: deterministic replay differs
+Rejected wrong action under replay: illegal tree action
+Rejected input mismatch: frozen input identity differs
+Rejected missing evidence entry: manifest entries differ
+Rejected corruption: file checksum differs
