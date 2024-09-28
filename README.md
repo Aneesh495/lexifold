@@ -9,6 +9,8 @@ make start
 
 Open <http://127.0.0.1:4173>. Node.js 22 or newer and Make are sufficient for the application and core checks. After the first successful browser load, the app and all twelve built-in packs remain available offline at that origin.
 
+[Play on GitHub Pages](https://aneesh495.github.io/lexifold/) · [GitHub releases](https://github.com/Aneesh495/lexifold/releases)
+
 ## Studio
 
 - **Play** enters a word with the keyboard. Select **Analyze** to show suggestions. Select a turn’s answer count to review its feedback branches.

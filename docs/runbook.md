@@ -24,6 +24,12 @@ Inputs are bundled and require no network for the mathematical checks. The full 
 
 If verification reports a source or input identity mismatch, inspect `manifest.json` and compare the listed source path hashes or corpus hashes against a clean checkout. Run a fresh acceptance campaign if source changed. If a semantic control unexpectedly passes or rejects for a checksum reason, preserve its emitted log and check the independently reconstructed result before packaging a release.
 
+## GitHub Pages
+
+The Pages workflow builds the same app for the repository subpath. Static navigation, workers, built-in packs and offline storage use that subpath. The hosted verification workflow independently replays the committed evidence before marking the exact commit green.
+
+To test a subpath build locally, run `make build` followed by `LEXIFOLD_SITE=dist LEXIFOLD_MOUNT=/lexifold make start`, then open <http://127.0.0.1:4173/lexifold/>. The browser suite accepts `LEXIFOLD_UI_BUILD=1` for this local route or `LEXIFOLD_UI_PUBLIC_URL` for the live deployment.
+
 ## Browser checks
 
 ```sh
