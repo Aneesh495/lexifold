@@ -14,7 +14,10 @@ try {
   for (const dir of ['web', 'src', 'data', 'docs']) {
     await cp(join(project, dir), join(stage, dir), { recursive: true });
   }
-  await cp(join(project, 'web', 'index.html'), join(stage, 'index.html'));
+  const app = await readFile(join(project, 'web', 'index.html'), 'utf8');
+  const relativeLinks = prefix => app.replace(/(href|src)="\//g, (_, attr) => `${attr}="${prefix}`);
+  await writeFile(join(stage, 'index.html'), relativeLinks('./'));
+  await writeFile(join(stage, 'web', 'index.html'), relativeLinks('../'));
   await mkdir(join(stage, 'evidence'));
   const selectedEvidence = ['proof.json', 'summary.json'];
   const artifacts = [];
@@ -30,7 +33,8 @@ try {
   const { sha256 } = await sourceIdentity();
   const stamp = sha([sha256, ...artifacts].join(':')).slice(0, 16);
   const worker = join(stage, 'web', 'sw.mjs');
-  await writeFile(worker, (await readFile(worker, 'utf8')).replace('__BUILD_REVISION__', stamp));
+  await writeFile(join(stage, 'sw.mjs'), (await readFile(worker, 'utf8')).replace('__BUILD_REVISION__', stamp));
+  await rm(worker);
   try {
     await rename(output, previous);
     moved = true;

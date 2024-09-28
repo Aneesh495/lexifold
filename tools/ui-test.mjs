@@ -11,15 +11,19 @@ import { atomic, json, local, project, sha, sourceIdentity } from './evidence-io
 
 const output = local(process.argv[2] ?? 'runs/ui');
 await mkdir(output, { recursive: true });
-const server = spawn(process.execPath, ['tools/serve.mjs'], {
-  cwd: project, env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'],
+const publicUrl = process.env.LEXIFOLD_UI_PUBLIC_URL;
+const built = process.env.LEXIFOLD_UI_BUILD === '1';
+const server = publicUrl ? null : spawn(process.execPath, ['tools/serve.mjs'], {
+  cwd: project, env: { ...process.env, PORT: '0',
+    ...(built ? { LEXIFOLD_SITE: 'dist', LEXIFOLD_MOUNT: '/lexifold' } : {}) },
+  stdio: ['ignore', 'pipe', 'inherit'],
 });
-const lines = createInterface({ input: server.stdout });
-const [ready] = await Promise.race([
+const lines = server && createInterface({ input: server.stdout });
+const base = publicUrl ? new URL(publicUrl) : new URL((await Promise.race([
   once(lines, 'line'),
   once(server, 'exit').then(([code]) => { throw new Error(`Server exited: ${code}`); }),
-]);
-const base = new URL(ready.split(' ')[1]);
+]))[0].split(' ')[1]);
+if (!base.pathname.endsWith('/')) throw new Error('The app URL needs a trailing slash.');
 let browser;
 const checks = [];
 const screenshots = {};
@@ -41,7 +45,7 @@ const open = async options => {
   const page = await context.newPage();
   page.on('pageerror', error => failures.push(error.message));
   page.setDefaultTimeout(12000);
-  await page.goto(new URL('/?no-offline', base).href);
+  await page.goto(new URL('?no-offline', base).href);
   await page.getByRole('heading', { name: 'Play a round' }).waitFor();
   await page.locator('#candidate-count').filter({ hasText: '2,585' }).waitFor();
   return { page, context };
@@ -221,6 +225,6 @@ try {
     root: base.pathname, node: process.version, source: (await sourceIdentity()).sha256, checks, screenshots }));
 } finally {
   await browser?.close();
-  lines.close();
-  server.kill();
+  lines?.close();
+  server?.kill();
 }
