@@ -24,7 +24,8 @@ export async function readJson(file) {
 }
 
 export async function sourceIdentity() {
-  const paths = ['package.json', 'package-lock.json', 'Makefile', 'data/manifest.json'];
+  const paths = ['package.json', 'package-lock.json', 'Makefile', 'data/manifest.json',
+    '.github/workflows/check.yml', '.github/workflows/pages.yml'];
   for (const dir of ['src', 'tools', 'web', 'test']) {
     for (const entry of await readdir(join(project, dir), { withFileTypes: true })) {
       if (entry.isFile()) paths.push(`${dir}/${entry.name}`);

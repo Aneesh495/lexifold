@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { arch, cpus, platform, release, totalmem } from 'node:os';
-import { join } from 'node:path';
-import { access, mkdir, readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { mkdir, readFile } from 'node:fs/promises';
 import { Model } from '../src/model.mjs';
 import { minimax, success } from '../src/search.mjs';
 import { benchmarkTree, makeTree, policyReplay, rollup, rootCertificate } from '../src/tree.mjs';
@@ -28,12 +28,12 @@ const manifest = {
     cpu: cpus()[0]?.model, cores: cpus().length, memory: totalmem() },
   attempted: 0, completed: 0, failed: 0, files: {},
 };
-await mkdir(directory, { recursive: true });
+await mkdir(dirname(directory), { recursive: true });
 try {
-  await access(join(directory, 'manifest.json'));
-  throw new Error('This destination already contains a campaign. Use a fresh directory.');
+  await mkdir(directory);
 } catch (error) {
-  if (error.code !== 'ENOENT') throw error;
+  if (error.code === 'EEXIST') throw new Error('The campaign requires a fresh destination directory.');
+  throw error;
 }
 await atomic(join(directory, 'progress.json'), json({ attempted: 0, completed: 0, expected: expectedRuns.length }));
 const write = async (file, value) => {
@@ -57,14 +57,15 @@ for (const run of expectedRuns) {
   try {
     const pack = packs.get(run.datasetId);
     const model = new Model(pack, run.profile);
-    const { tree, latency, nodes } = benchmarkTree(model, run.policy);
+    const { tree, latency, nodes, openingTrials } = benchmarkTree(model, run.policy, run.openers);
     const outcomes = policyReplay(model, tree, run.datasetId);
     const scores = rollup(model, outcomes);
     const wallMs = performance.now() - started;
-    const record = { ...run, elapsedMs: wallMs, nodes, scores, tree, outcomes, moveLatencyMs: latency };
+    const record = { ...run, elapsedMs: wallMs, nodes, scores, tree, outcomes, moveLatencyMs: latency,
+      ...(openingTrials ? { openingTrials } : {}) };
     await write(`runs/${run.id}.json`, record);
     summary.push({ ...run, outcome: 'completed', opener: tree.g, elapsedMs: wallMs,
-      decisions: latency.length, scores });
+      decisions: latency.length, scores, ...(openingTrials ? { openingTrials: openingTrials.length } : {}) });
     manifest.completed++;
     console.log(`${run.id} ${scores.completed - scores.failIds.length}/${scores.denominator} ${wallMs.toFixed(0)}ms`);
   } catch (error) {

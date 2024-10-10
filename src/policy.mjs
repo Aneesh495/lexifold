@@ -96,6 +96,10 @@ export function rank(model, state, policy = 'entropy', options = {}) {
   const entries = [];
   const compare = (a, b) => (state.remaining === 1 ? b.immediate - a.immediate : 0)
     || cmp[policy](a, b) || a.guess - b.guess;
+  if (count >= actions.length) {
+    metrics(model, state, ids, actions, deadline, entry => entries.push(entry));
+    return entries.sort(compare);
+  }
   metrics(model, state, ids, actions, deadline, entry => {
     if (entries.length < count || compare(entry, entries.at(-1)) < 0) {
       entries.push(entry);

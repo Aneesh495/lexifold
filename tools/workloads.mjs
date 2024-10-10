@@ -4,6 +4,7 @@ import { defaultProfile, tinyPack, validatePack } from '../src/pack.mjs';
 export const mainDataset = 'main-us5';
 export const dataVersion = 1;
 const policyNames = ['frequency', 'entropy', 'greedy', 'worst', 'rollout', 'posterior', 'guarded'];
+const feasibilityOpeners = 'aloes arose lares raise rales rates riels riles serai slier stare tales tares taser tears tires torse tries'.split(' ');
 
 async function builtin(locale) {
   return validatePack(JSON.parse(await readFile(new URL(`../data/${locale}-5.json`, import.meta.url))));
@@ -26,11 +27,13 @@ export function campaign(kind) {
   for (const datasetId of kind === 'full' ? [mainDataset, 'rare-uk5'] : ['tiny']) {
     for (const mode of datasetId === 'rare-uk5' ? ['open'] : modes) {
       for (const prior of priors) {
-        for (const policy of policyNames) {
+        const constraintTrial = kind === 'full' && datasetId === mainDataset && mode !== 'open';
+        for (const policy of constraintTrial ? [...policyNames, 'feasible'] : policyNames) {
           if (kind === 'smoke' && policy !== 'posterior') continue;
           const id = [datasetId, mode, prior, policy].join('.');
           const locale = datasetId === 'rare-uk5' ? 'en-GB' : 'en-US';
-          runs.push({ id, datasetId, policy, profile: { ...defaultProfile, locale, mode, prior } });
+          runs.push({ id, datasetId, policy, profile: { ...defaultProfile, locale, mode, prior },
+            ...(policy === 'feasible' ? { openers: feasibilityOpeners } : {}) });
         }
       }
     }

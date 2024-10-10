@@ -1,4 +1,5 @@
 import { choose } from './policy.mjs';
+import { feasibilityPlanner } from './feasibility.mjs';
 import { capacity, FAILURE_PENALTY } from './search.mjs';
 
 export function makeTree(model, initial, decide, { maxNodes = 200000 } = {}) {
@@ -18,8 +19,30 @@ export function makeTree(model, initial, decide, { maxNodes = 200000 } = {}) {
   return { tree: descend(initial), latency, nodes: visited };
 }
 
-export function benchmarkTree(model, policy) {
-  return makeTree(model, model.initial(), state => choose(model, state, policy));
+function compareOpeners(a, b) {
+  return a.failures - b.failures || b.win - a.win || a.cost - b.cost
+    || (a.word < b.word ? -1 : Number(a.word > b.word));
+}
+
+export function benchmarkTree(model, policy, openers) {
+  const initial = model.initial();
+  if (policy !== 'feasible') return makeTree(model, initial, state => choose(model, state, policy));
+  const planner = feasibilityPlanner(model, { workLimit: 65000 });
+  const trials = [];
+  let best;
+  for (const word of openers) {
+    const started = performance.now();
+    const guess = model.guessIndex(word, initial);
+    const run = makeTree(model, initial, state => state === initial ? guess : planner.pick(state));
+    const outcomes = policyReplay(model, run.tree, 'trial');
+    const scores = rollup(model, outcomes);
+    const trial = { word, failures: scores.failIds.length, win: scores.metrics[model.profile.prior].win,
+      cost: scores.metrics[model.profile.prior].cost, elapsedMs: performance.now() - started };
+    if (!best || compareOpeners(trial, best.trial) < 0) best = { run, trial };
+    trials.push({ ...trial, tree: run.tree });
+  }
+  return { ...best.run, openingTrials: trials.map(trial => trial.word === best.trial.word
+    ? { ...trial, tree: null } : trial) };
 }
 
 function twoMoveRefutation(model, groups) {

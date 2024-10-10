@@ -28,6 +28,30 @@ function checkCoverage(tree) {
   }, { decisions: 1, nodes: 1 });
 }
 
+function checkTrials(run, pack, selectedScores) {
+  if (!run.openers) {
+    expect(run.openingTrials === undefined, 'undeclared opening trials');
+    return 0;
+  }
+  expect(Array.isArray(run.openingTrials), 'missing opening trials');
+  same(run.openingTrials.map(trial => trial.word), run.openers, 'opening trial coverage differs');
+  for (const trial of run.openingTrials) {
+    const selected = trial.word === run.tree.g;
+    expect(Number.isFinite(trial.elapsedMs) && trial.elapsedMs >= 0, 'invalid opening trial elapsed time');
+    expect(selected ? trial.tree === null : trial.tree?.g === trial.word, 'opening trial tree root differs');
+    const scores = selected ? selectedScores : independentRollup(pack, run.profile,
+      independentTree(pack, run.profile, trial.tree, run.datasetId));
+    const metrics = scores.metrics[run.profile.prior];
+    same([trial.failures, trial.win, trial.cost], [scores.failIds.length, metrics.win, metrics.cost],
+      'opening trial result differs');
+  }
+  const ranks = run.openingTrials.toSorted((left, right) => left.failures - right.failures
+    || right.win - left.win || left.cost - right.cost
+    || left.word.localeCompare(right.word, 'en-US'));
+  expect(ranks[0].word === run.tree.g, 'the selected tree loses the frozen opener comparison');
+  return ranks.length;
+}
+
 async function main(directory) {
   const manifest = await readJson(join(directory, 'manifest.json'));
   expect(manifest.format === 1 && manifest.dataVersion === dataVersion && ['smoke', 'full'].includes(manifest.kind),
@@ -56,6 +80,7 @@ async function main(directory) {
   expect(summary.kind === manifest.kind && summary.runs.length === planned.length
     && summary.expected === planned.length, 'workload denominator differs');
   let completed = 0;
+  let trialTrees = 0;
   const checked = [];
   for (const [index, descriptor] of planned.entries()) {
     const run = await load(`runs/${descriptor.id}.json`);
@@ -74,8 +99,11 @@ async function main(directory) {
     const coverage = checkCoverage(run.tree);
     expect(coverage.decisions === run.moveLatencyMs.length && coverage.nodes === run.nodes,
       'timing denominator differs from visited tree');
+    const openingTrials = checkTrials(run, pack, scores);
+    trialTrees += openingTrials ? openingTrials - 1 : 0;
     same(summary.runs[index], { ...descriptor, outcome: 'completed', opener: run.tree.g,
-      elapsedMs: run.elapsedMs, decisions: coverage.decisions, scores }, 'summary differs from verified run');
+      elapsedMs: run.elapsedMs, decisions: coverage.decisions, scores,
+      ...(openingTrials ? { openingTrials } : {}) }, 'summary differs from verified run');
     checked.push(summary.runs[index]);
     completed++;
   }
@@ -132,7 +160,7 @@ async function main(directory) {
       'claimed bound gap differs from global relaxation and verified policy');
     }
   } else expect(summary.bounds === null, 'smoke evidence claims a global bound');
-  console.log(`Verified ${completed}/${planned.length} policy runs, ${cases.length} exhaustive tiny cases, ${oracleActions} oracle actions`);
+  console.log(`Verified ${completed}/${planned.length} policy runs, ${trialTrees} additional opener trees, ${cases.length} exhaustive tiny cases, ${oracleActions} oracle actions`);
   expect(completed === planned.length, 'campaign contains failed workloads');
 }
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { feasibilityPlanner } from '../src/feasibility.mjs';
 import { score } from '../src/feedback.mjs';
 import { Model } from '../src/model.mjs';
 import { defaultProfile, tinyPack, validatePack } from '../src/pack.mjs';
@@ -78,4 +79,16 @@ test('the verifier detects an illegal move in a structurally sound tree', () => 
   assert.equal(independentTree(model.pack, model.profile, tree, 'trap').length, 3);
   const forged = { ...tree, g: 'slate' };
   assert.throws(() => independentTree(model.pack, model.profile, forged, 'trap'), /illegal tree action/);
+});
+
+test('bounded feasibility distinguishes a witness, exhaustion and unresolved work', () => {
+  const open = trap('open');
+  const hints = trap('hints');
+  const clue = score('fight', 'right');
+  const easyState = open.observe(open.initial(), 'fight', clue);
+  const hardState = hints.observe(hints.initial(), 'fight', clue);
+  assert.equal(open.guesses[feasibilityPlanner(open).find(easyState)], 'moral');
+  assert.equal(feasibilityPlanner(hints).find(hardState), null);
+  assert.equal(feasibilityPlanner(open, { workLimit: 0 }).find(easyState), undefined);
+  assert.equal(hints.guesses[feasibilityPlanner(hints).pick(hardState)], 'right');
 });
