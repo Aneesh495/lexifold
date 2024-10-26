@@ -3,6 +3,7 @@ Rejected legal-shaped bogus edge: tree partition feedback differs
 Rejected omitted real failure: failure IDs, distribution or objective rollup differs
 Rejected substituted replay: deterministic replay differs
 Rejected wrong action under replay: illegal tree action
+Rejected forged optimizer comparison: opening trial result differs
 Rejected input mismatch: frozen input identity differs
 Rejected missing evidence entry: manifest entries differ
 Rejected corruption: file checksum differs
