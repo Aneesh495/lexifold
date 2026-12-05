@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { atomic, json, local, readJson } from './evidence-io.mjs';
 import { dataset } from './workloads.mjs';
 
@@ -22,12 +23,20 @@ for (const record of [...tiny.cases].reverse()) {
     tree: record.minimax.tree });
 }
 const representatives = summary.runs.filter(run => run.outcome === 'completed' && run.profile.prior === 'uniform'
-  && run.policy === 'guarded');
+  && (run.profile.mode === 'open' ? run.policy === 'guarded' : run.policy === 'feasible'));
 for (const run of representatives) {
   const record = await readJson(join(source, 'runs', `${run.id}.json`));
-  entries.push({ title: `${run.datasetId} · ${run.profile.mode} · Horizon guard`, length: run.profile.length,
+  entries.push({ title: `${run.datasetId} · ${run.profile.mode} · ${run.policy === 'feasible' ? 'Feasibility search' : 'Horizon guard'}`, length: run.profile.length,
     detail: `Verified replay: ${record.scores.denominator - record.scores.failIds.length}/${record.scores.denominator} solved.`,
     tree: record.tree });
 }
-await atomic(join(output, 'proof.json'), json({ version: 1, runId: manifest.runId, entries }));
-await atomic(join(output, 'summary.json'), json({ ...summary, runId: manifest.runId, source: manifest.source.sha256 }));
+const views = {
+  'proof.json': json({ version: 1, runId: manifest.runId, entries }),
+  'summary.json': json({ ...summary, runId: manifest.runId, source: manifest.source.sha256 }),
+};
+for (const [name, bytes] of Object.entries(views)) {
+  const path = join(output, name);
+  if (process.argv[4] === '--check') {
+    if (await readFile(path, 'utf8') !== bytes) throw new Error(`Public evidence differs: ${name}`);
+  } else await atomic(path, bytes);
+}

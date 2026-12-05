@@ -14,13 +14,16 @@ const { runId } = await readJson(join(input, 'manifest.json'));
 const proof = await readJson(join(project, 'evidence', 'proof.json'));
 const browser = await readJson(join(project, 'evidence', 'browser', 'browser.json'));
 const source = await sourceIdentity();
-if (proof.runId !== runId || browser.source !== source.sha256 || !browser.checks.every(check => check.outcome === 'passed')) {
+if (proof.runId !== runId || browser.source !== source.sha256 || browser.checks.length !== 6
+    || Object.keys(browser.screenshots).length !== 3 || !browser.checks.every(check => check.outcome === 'passed')) {
   throw new Error('Browser and proof evidence must match this release source and run.');
 }
 for (const [name, screenshot] of Object.entries(browser.screenshots)) {
   const actual = await readFile(join(project, 'evidence', 'browser', name));
   if (screenshot.sha256 !== sha(actual)) throw new Error(`Browser screenshot differs: ${name}`);
 }
+execFileSync(process.execPath, ['tools/export-proof.mjs', input, 'evidence', '--check'],
+  { cwd: project, stdio: 'inherit' });
 execFileSync(process.execPath, ['tools/verify.mjs', input], { cwd: project, stdio: 'inherit' });
 execFileSync(process.execPath, ['tools/check-docs.mjs'], { cwd: project, stdio: 'inherit' });
 await mkdir(output, { recursive: true });

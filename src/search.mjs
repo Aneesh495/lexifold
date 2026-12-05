@@ -18,7 +18,7 @@ function keyOf(state, mode) {
 }
 
 function context(given) {
-  return { deadline: Infinity, maxStates: 50000, ...given, memo: new Map(), explored: 0, branches: 0 };
+  return { deadline: Infinity, maxStates: 50000, workLimit: Infinity, ...given, memo: new Map(), explored: 0, branches: 0 };
 }
 
 function remember(settings, key, value) {
@@ -40,6 +40,7 @@ function ordered(model, state) {
 function forActions(model, state, settings, evaluate) {
   const signatures = new Map();
   for (const guess of ordered(model, state)) {
+    if (settings.branches >= settings.workLimit) throw new SearchInterrupted();
     check(settings, settings.branches++);
     const buckets = model.partition(state.candidates, guess);
     // A non-progressing action costs a turn and restricts the legal set.
