@@ -358,7 +358,7 @@ async function selectSession(build, source = display, showAnalysis = false) {
 }
 
 async function builtin(locale, length) {
-  const response = await fetch(`/data/${locale}-${length}.json`);
+  const response = await fetch(new URL(`../data/${locale}-${length}.json`, import.meta.url));
   if (!response.ok) throw new Error('Could not open the built-in lexicon.');
   return response.json();
 }
@@ -543,5 +543,5 @@ if (!session) {
 
 mountExplorer();
 if ('serviceWorker' in navigator && !new URL(location.href).searchParams.has('no-offline')) {
-  navigator.serviceWorker.register('/web/sw.mjs', { type: 'module', scope: '/' }).catch(() => {});
+  navigator.serviceWorker.register(new URL('../sw.mjs', import.meta.url), { type: 'module' }).catch(() => {});
 }

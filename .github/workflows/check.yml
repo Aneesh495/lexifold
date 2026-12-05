@@ -19,3 +19,14 @@ jobs:
       - run: make verify negative-controls RUN=runs/smoke
       - run: node tools/export-proof.mjs runs/smoke runs/proof-preview
       - run: make docs build
+  full-evidence:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: make verify
+      - run: node tools/export-proof.mjs evidence/campaign evidence --check

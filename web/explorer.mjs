@@ -28,7 +28,7 @@ export function mountExplorer() {
   load.addEventListener('click', async () => {
     load.disabled = true;
     try {
-      const response = await fetch('/evidence/proof.json');
+      const response = await fetch(new URL('../evidence/proof.json', import.meta.url));
       if (!response.ok) throw new Error('Proof evidence is unavailable. Run the local evidence export.');
       const proof = await response.json();
       const select = element('select');
