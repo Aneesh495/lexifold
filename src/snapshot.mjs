@@ -12,7 +12,9 @@ export async function newSession(pack, profile, kind, challenge) {
     if (challenge) throw new Error('An observation session cannot have a challenge.');
   } else {
     challenge ??= await makeChallenge(model.pack, model.profile);
-    if (JSON.stringify(challenge.rules) !== JSON.stringify(model.profile)) throw new Error('Challenge rules differ.');
+    const rules = validateProfile(challenge.rules);
+    if (JSON.stringify(rules) !== JSON.stringify(model.profile)) throw new Error('Challenge rules differ.');
+    challenge = { ...challenge, rules };
     host = await openHost(model.pack, challenge);
   }
   return { model, kind, challenge, host, state: model.initial(), bot: model.initial(), revealed: false };
