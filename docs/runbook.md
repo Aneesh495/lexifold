@@ -1,0 +1,43 @@
+# Reproduction and recovery
+
+## Basic operation
+
+```sh
+make doctor
+make build
+make start
+```
+
+Use another port with `make start PORT=4174` if needed. For a static build on localhost use `LEXIFOLD_SITE=dist make start`. The browser captures Chromium behavior. Other browser families have not been qualified by the supplied release campaign.
+
+## Replay and full campaign
+
+```sh
+make verify
+make acceptance RUN=runs/full-fresh
+node tools/campaign.mjs smoke runs/smoke
+make negative-controls
+node tools/export-proof.mjs runs/full-fresh runs/proof-preview
+```
+
+Inputs are bundled and require no network for the mathematical checks. The full campaign has deterministic draws and no random seed. Use an unused destination for each run. Preserve a stopped run's `progress.json` and raw output; a manifest is written only after the campaign steps complete. A new destination gives a complete run without blending attempts.
+
+If verification reports a source or input identity mismatch, inspect `manifest.json` and compare the listed source path hashes or corpus hashes against a clean checkout. Run a fresh acceptance campaign if source changed. If a semantic control unexpectedly passes or rejects for a checksum reason, preserve its emitted log and check the independently reconstructed result before packaging a release.
+
+## Browser checks
+
+```sh
+npm ci
+npx playwright install chromium
+make ui-test
+```
+
+To use installed Chrome, run `LEXIFOLD_CHROMIUM_CHANNEL=chrome make ui-test`. The browser script creates a separate temporary localhost server. It writes captures and a run record under its selected output path. Browser cache state is isolated by journey. The offline check installs the service worker online, switches to offline mode and starts a different locale and word length.
+
+If worker loading fails, retry **Analyze**. A cancelled worker is replaced on retry. If the browser cannot save storage, export the current session. The service-worker cache and local snapshots belong to the chosen localhost origin. For obsolete assets, an online reload lets the network-first worker refresh them.
+
+## Package
+
+From a clean checkout containing matched campaign, browser and documentation evidence, run `make release`. The packager checks artifacts and verifies the mathematical bundle before writing a Git archive and SHA-256 record. A new version can use a new Git tag with its own raw evidence. The local archive can be unpacked and served independently.
+
+Disk accounting is available via `make doctor`. Set `LEXIFOLD_SCRATCH` to an attributable scratch root when reproducing data or using a separate clean checkout. Normal runtime has a 24 MiB feedback-page budget and bounded import, search, state-cache and tree sizes. [Build tooling](../tools/build.mjs), [doctor](../tools/doctor.mjs), [release tooling](../tools/release.mjs)
