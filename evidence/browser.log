@@ -1,4 +1,4 @@
-node tools/ui-test.mjs evidence/browser
+node tools/ui-test.mjs runs/browser-v011
 Passed Keyboard solo, duplicate feedback, sound, and solved terminal
 Passed Observation demo, exact review, rejected feedback, undo and reload
 Passed Identical challenge ID across import, race and snapshot recovery
