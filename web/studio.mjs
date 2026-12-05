@@ -1,6 +1,7 @@
 import { decode, encode, marks } from '../src/feedback.mjs';
 import { defaultProfile, limits, tinyPack, validateProfile } from '../src/pack.mjs';
 import { newSession, parseImport, restore, snapshot } from '../src/snapshot.mjs';
+import { mountExplorer } from './explorer.mjs';
 
 const $ = id => document.getElementById(id);
 const symbols = ['·', '↔', '✓'];
@@ -17,6 +18,7 @@ let task;
 let botTask;
 let recommendation;
 let review;
+let allowAnalysis = false;
 let transition = 0;
 const number = new Intl.NumberFormat('en-US');
 
@@ -145,7 +147,7 @@ function showReview() {
   drawBranches(branches, 'Before feedback');
   const worst = Math.max(...branches.map(branch => branch.count));
   $('analysis-status').textContent = `Worst branch before feedback: ${worst} possible answers.`;
-  if (previous.solved || !previous.remaining) return;
+  if (previous.solved || !previous.remaining || !allowAnalysis) return;
   startAnalysis({ state: previous, review: true, probe: row.word });
 }
 
@@ -200,12 +202,16 @@ function startAnalysis(options = {}) {
 
 function save() {
   try {
-    const encoded = JSON.stringify(snapshot(session));
+    const encoded = JSON.stringify({ ...snapshot(session), origin: display, allowAnalysis });
     if (new TextEncoder().encode(encoded).length > limits.maxImportBytes) throw new Error();
     localStorage.setItem(liveKey, encoded);
   } catch {
     message('fatal', 'The browser could not save this session. Export a snapshot to keep it.');
   }
+}
+
+function activeAnalysis(kind) {
+  return allowAnalysis || kind === 'manual' || kind === 'step';
 }
 
 function render({ analyze = true } = {}) {
@@ -226,13 +232,21 @@ function render({ analyze = true } = {}) {
   $('submit').textContent = kind === 'manual' ? 'Record clue' : 'Submit guess';
   $('manual-tiles').hidden = kind !== 'manual';
   $('guess-label').textContent = kind === 'manual' ? 'Observed guess' : 'Your guess';
+  $('bot-step').textContent = kind === 'race' ? 'Continue bot lane' : 'Run solver turn';
   $('bot-step').hidden = !((kind === 'step' && !over)
-    || (kind === 'race' && over && !bot.solved && bot.remaining));
+    || (kind === 'race' && (over || bot.history.length < state.history.length) && !bot.solved && bot.remaining));
+  $('bot-cancel').hidden = !botTask;
   $('undo').hidden = kind !== 'manual' || !state.history.length;
   $('reveal').hidden = !session.host || !over || session.revealed || state.solved;
   const result = state.solved ? `Solved in ${state.history.length} ${state.history.length === 1 ? 'guess' : 'guesses'}.`
     : over ? 'Guess limit reached.' : '';
-  message('result', session.revealed ? `${result} Answer: ${session.host.reveal().toUpperCase()}.` : result);
+  let outcome = result;
+  if (kind === 'race' && over && (bot.solved || !bot.remaining)) {
+    const humanTurns = state.solved ? state.history.length : Infinity;
+    const botTurns = bot.solved ? bot.history.length : Infinity;
+    outcome += humanTurns === botTurns ? ' Race tied.' : humanTurns < botTurns ? ' You win the race.' : ' The bot wins the race.';
+  }
+  message('result', session.revealed ? `${outcome} Answer: ${session.host.reveal().toUpperCase()}.` : outcome);
   $('race').hidden = kind !== 'race';
   if (kind === 'race') {
     drawRows(bot, $('bot-turns'), false);
@@ -240,6 +254,7 @@ function render({ analyze = true } = {}) {
       : !bot.remaining ? 'Guess limit reached' : botTask ? 'Thinking…' : `${bot.remaining} left`;
   }
   if (kind === 'manual') drawEditor();
+  $('proof').hidden = false;
   if (analyze) {
     review = undefined;
     recommendation = undefined;
@@ -248,7 +263,11 @@ function render({ analyze = true } = {}) {
     $('review-label').textContent = 'Current state';
     $('recommendation').hidden = true;
     drawBranches([]);
-    startAnalysis();
+    if (over || activeAnalysis(kind)) startAnalysis();
+    else {
+      $('analyze').textContent = 'Analyze';
+      $('analysis-status').textContent = 'Select Analyze to show suggested guesses.';
+    }
   }
 }
 
@@ -290,12 +309,14 @@ function botMove() {
   const worker = new Worker(new URL('./solver-worker.mjs', import.meta.url), { type: 'module' });
   botTask = worker;
   $('bot-step').disabled = true;
+  $('bot-cancel').hidden = false;
   $('bot-status').textContent = 'Thinking…';
   const finish = data => {
     if (botTask !== worker || selected !== session) return;
     worker.terminate();
     botTask = undefined;
     $('bot-step').disabled = false;
+    $('bot-cancel').hidden = true;
     try {
       if (data.type === 'error') throw new Error(data.message);
       const word = data.word;
@@ -318,7 +339,7 @@ function botMove() {
     objective: 'success', budget: 350 });
 }
 
-async function selectSession(build, source = display) {
+async function selectSession(build, source = display, showAnalysis = false) {
   const generation = ++transition;
   const selected = await build;
   if (generation !== transition) return;
@@ -328,6 +349,7 @@ async function selectSession(build, source = display) {
   stopAnalysis();
   session = selected;
   display = source;
+  allowAnalysis = showAnalysis;
   notes = Array(session.model.profile.length).fill(0);
   clearInput();
   message('fatal');
@@ -362,8 +384,9 @@ function download(type, data) {
 $('guess').addEventListener('input', drawEditor);
 $('guess-form').addEventListener('submit', event => {
   event.preventDefault();
-  if (session.kind === 'race' && botTask) {
-    message('form-error', 'The bot is finishing this turn.');
+  if (session.kind === 'race' && (botTask || (!session.bot.solved && session.bot.remaining
+      && session.bot.history.length < session.state.history.length))) {
+    message('form-error', botTask ? 'The bot is finishing this turn.' : 'Continue the bot lane first.');
     return;
   }
   try {
@@ -382,9 +405,16 @@ $('analyze').addEventListener('click', () => {
     stopAnalysis();
     $('analysis-status').textContent = 'Analysis cancelled.';
     $('analyze').textContent = 'Analyze';
-  } else startAnalysis();
+  } else {
+    allowAnalysis = true;
+    save();
+    startAnalysis();
+  }
 });
-$('objective').addEventListener('change', () => review ? showReview() : startAnalysis());
+$('objective').addEventListener('change', () => {
+  if (review) showReview();
+  else if (activeAnalysis(session.kind)) startAnalysis();
+});
 $('use-opener').addEventListener('click', () => {
   if (!recommendation || $('guess-form').hidden) return;
   $('guess').value = recommendation.word;
@@ -398,6 +428,13 @@ $('undo').addEventListener('click', () => {
   render();
 });
 $('bot-step').addEventListener('click', botMove);
+$('bot-cancel').addEventListener('click', () => {
+  botTask?.terminate();
+  botTask = undefined;
+  $('bot-step').disabled = false;
+  render({ analyze: false });
+  if (session.kind === 'race') $('bot-status').textContent = 'Bot analysis cancelled.';
+});
 $('reveal').addEventListener('click', () => {
   session.revealed = true;
   save();
@@ -440,10 +477,10 @@ $('settings-toggle').addEventListener('click', () => {
 });
 $('settings-form').addEventListener('submit', async event => {
   event.preventDefault();
-  const profile = validateProfile({ locale: $('locale').value, length: +$('length').value,
-    horizon: +$('horizon').value, mode: $('legality').value, prior: $('prior').value });
-  const source = $('source').value;
   try {
+    const profile = validateProfile({ locale: $('locale').value, length: +$('length').value,
+      horizon: +$('horizon').value, mode: $('legality').value, prior: $('prior').value });
+    const source = $('source').value;
     const pack = source === 'custom' ? customPack : source === 'tiny' ? tinyPack() : await builtin(profile.locale, profile.length);
     await selectSession(newSession(pack, profile, session.kind), source);
     $('settings-dialog').close();
@@ -482,14 +519,15 @@ $('export-snapshot').addEventListener('click', () => download('snapshot', snapsh
 try {
   const saved = localStorage.getItem(liveKey);
   if (saved) {
-    const previous = await restore(JSON.parse(saved));
-    if (previous.model.pack.name === tinyPack().name) display = 'tiny';
-    else if (previous.model.pack.name !== `${previous.model.pack.locale} lexicon`) {
+    const record = JSON.parse(saved);
+    const previous = await restore(record);
+    if (record.origin === 'tiny') display = 'tiny';
+    else if (record.origin !== 'builtin') {
       customPack = previous.model.pack;
       $('source').querySelector('[value=custom]').hidden = false;
       display = 'custom';
     } else display = 'builtin';
-    await selectSession(Promise.resolve(previous));
+    await selectSession(Promise.resolve(previous), display, record.allowAnalysis === true);
   }
 } catch {
   message('fatal', 'The saved session could not be replayed. A new session will open.');
@@ -501,4 +539,9 @@ if (!session) {
     await selectSession(newSession(tinyPack(), defaultProfile, 'solo'), 'tiny');
     message('fatal', 'The full lexicon could not load. The lab sampler is available.');
   }
+}
+
+mountExplorer();
+if ('serviceWorker' in navigator && !new URL(location.href).searchParams.has('no-offline')) {
+  navigator.serviceWorker.register('/web/sw.mjs', { type: 'module', scope: '/' }).catch(() => {});
 }
