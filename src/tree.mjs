@@ -22,16 +22,38 @@ export function benchmarkTree(model, policy) {
   return makeTree(model, model.initial(), state => choose(model, state, policy));
 }
 
+function twoMoveRefutation(model, groups) {
+  const largest = [...groups].filter(([code]) => code !== model.perfect)
+    .sort(([leftCode, left], [rightCode, right]) => right.length - left.length || leftCode - rightCode)[0];
+  if (!largest || largest[1].length <= 1) return false;
+  const seen = new Uint16Array(model.perfect + 1);
+  for (let guess = 0; guess < model.guesses.length; guess++) {
+    seen.fill(0);
+    let collision = false;
+    for (const id of largest[1]) {
+      const code = model.scores.kernel(guess, id);
+      if (++seen[code] > 1) {
+        collision = true;
+        break;
+      }
+    }
+    if (!collision) return false;
+  }
+  return true;
+}
+
 export function rootCertificate(model) {
   const caps = Array.from({ length: model.profile.horizon + 1 }, (_, depth) =>
     capacity(depth, model.perfect, model.answerWords.length));
   const bounds = { worst: { lower: Infinity, witness: null }, uniform: { lower: Infinity, witness: null },
     frequency: { lower: Infinity, witness: null }, openers: model.guesses.length,
-    branchingCap: model.perfect, horizon: model.profile.horizon };
+    branchingCap: model.perfect, horizon: model.profile.horizon, depthThreeRefuted: 0 };
   const candidates = model.allAnswers;
   for (const [guess, word] of model.guesses.entries()) {
     const groups = model.partition(candidates, guess, true);
-    let worst = 1;
+    const refuted = twoMoveRefutation(model, groups);
+    if (refuted) bounds.depthThreeRefuted++;
+    let worst = refuted ? 4 : 1;
     let uniform = candidates.count;
     let frequency = model.mass(candidates, model.frequencies);
     for (const [code, ids] of groups) {

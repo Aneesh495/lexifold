@@ -7,14 +7,19 @@ const source = local(process.argv[2] ?? 'runs/smoke');
 const parent = join(project, 'runs');
 await atomic(join(parent, '.keep'), '');
 const dir = await mkdtemp(join(parent, 'negative-'));
-const runFile = 'runs/tiny.open.uniform.posterior.json';
+const full = (await readJson(join(source, 'manifest.json'))).kind === 'full';
+const runFile = full ? 'runs/main-us5.open.uniform.frequency.json' : 'runs/tiny.open.uniform.posterior.json';
 const controls = [
   { name: 'forged exact score', file: 'tiny.json', expected: 'claimed tiny charged cost differs',
     patch: data => { data.cases[0].success.cost += 1; } },
   { name: 'legal-shaped bogus edge', file: runFile, expected: 'tree partition feedback differs',
     patch: data => { data.tree.b[0][0] = -1 + 3 ** 5 - 1; } },
-  { name: 'omitted failure rollup entry', file: runFile, expected: 'failure IDs, distribution or objective rollup differs',
-    patch: data => { data.scores.failIds.push(data.outcomes[0].id); } },
+  { name: full ? 'omitted real failure' : 'forged failure rollup entry', file: runFile,
+    expected: 'failure IDs, distribution or objective rollup differs',
+    patch: data => {
+      if (full && !data.scores.failIds.pop()) throw new Error('Control needs a real failed answer.');
+      if (!full) data.scores.failIds.push(data.outcomes[0].id);
+    } },
   { name: 'substituted replay', file: runFile, expected: 'deterministic replay differs',
     patch: data => { data.outcomes[0].turns += 1; } },
   { name: 'wrong action under replay', file: runFile, expected: 'illegal tree action',
@@ -51,6 +56,7 @@ try {
     observed.push({ control: control.name, hashesRecomputed: Boolean(control.file), code: result.status,
       output: transcript.trim(), expected: control.expected });
     console.log(`Rejected ${control.name}: ${control.expected}`);
+    await rm(target, { recursive: true, force: true });
   }
   if (process.argv[3]) await atomic(local(process.argv[3]), json({ sourceRun: (await readJson(join(source, 'manifest.json'))).runId,
     observed }));

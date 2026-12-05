@@ -147,7 +147,7 @@ function showReview() {
   drawBranches(branches, 'Before feedback');
   const worst = Math.max(...branches.map(branch => branch.count));
   $('analysis-status').textContent = `Worst branch before feedback: ${worst} possible answers.`;
-  if (previous.solved || !previous.remaining || !allowAnalysis) return;
+  if (previous.solved || !previous.remaining || !activeAnalysis(session.kind)) return;
   startAnalysis({ state: previous, review: true, probe: row.word });
 }
 
