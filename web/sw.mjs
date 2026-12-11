@@ -30,16 +30,18 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== scope.origin || url.search
-      || !allowed.has(url.href)) return;
+  if (event.request.method !== 'GET' || url.origin !== scope.origin) return;
+  const appNavigation = event.request.mode === 'navigate' && url.pathname === scope.pathname;
+  if (!appNavigation && (url.search || !allowed.has(url.href))) return;
+  const cacheKey = appNavigation ? scope.href : event.request;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     try {
       const response = await fetch(event.request);
-      if (response.ok) await cache.put(event.request, response.clone());
+      if (response.ok && !url.search) await cache.put(cacheKey, response.clone());
       return response;
     } catch {
-      return await cache.match(event.request) ?? new Response('Open Lexifold online once to install this asset.', { status: 503 });
+      return await cache.match(cacheKey) ?? new Response('Open Lexifold online once to install this asset.', { status: 503 });
     }
   })());
 });
