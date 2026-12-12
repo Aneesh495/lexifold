@@ -17,7 +17,10 @@ if (!/^\d+$/.test(portText) || !Number.isInteger(port) || port < 0 || port > 655
   process.exit(1);
 }
 const mount = process.env.LEXIFOLD_MOUNT ?? '';
-if (mount && !/^\/[a-zA-Z0-9_-]+$/.test(mount)) throw new Error('Use one path segment for LEXIFOLD_MOUNT.');
+if (mount && !/^\/[a-zA-Z0-9_-]+$/.test(mount)) {
+  console.error('Invalid LEXIFOLD_MOUNT ' + JSON.stringify(mount) + ': use one path segment such as /lexifold.');
+  process.exit(1);
+}
 const server = createServer(async (request, response) => {
   try {
     const urlPath = new URL(request.url, 'http://localhost').pathname;
