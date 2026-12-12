@@ -10,7 +10,12 @@ const content = {
   '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.md': 'text/plain', '.txt': 'text/plain',
 };
-const port = Number(process.env.PORT ?? 4173);
+const portText = process.env.PORT ?? '4173';
+const port = Number(portText);
+if (!/^\d+$/.test(portText) || !Number.isInteger(port) || port < 0 || port > 65535) {
+  console.error(`Invalid PORT ${JSON.stringify(portText)}: expected an integer from 0 to 65535.`);
+  process.exit(1);
+}
 const mount = process.env.LEXIFOLD_MOUNT ?? '';
 if (mount && !/^\/[a-zA-Z0-9_-]+$/.test(mount)) throw new Error('Use one path segment for LEXIFOLD_MOUNT.');
 const server = createServer(async (request, response) => {
