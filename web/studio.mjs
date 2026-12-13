@@ -20,6 +20,7 @@ let recommendation;
 let review;
 let allowAnalysis = false;
 let transition = 0;
+let settingsRequest = 0;
 const number = new Intl.NumberFormat('en-US');
 
 function node(tag, content, className) {
@@ -467,6 +468,7 @@ for (const control of document.querySelectorAll('[data-close]')) {
 $('source').addEventListener('change', syncSettings);
 $('settings-toggle').addEventListener('click', () => {
   if (!session) return;
+  ++settingsRequest;
   const p = session.model.profile;
   $('source').value = display;
   for (const [id, value] of Object.entries({ locale: p.locale, length: p.length, horizon: p.horizon,
@@ -477,15 +479,24 @@ $('settings-toggle').addEventListener('click', () => {
 });
 $('settings-form').addEventListener('submit', async event => {
   event.preventDefault();
+  const dialog = $('settings-dialog');
+  const request = ++settingsRequest;
+  const current = () => dialog.open && request === settingsRequest;
+  if (!current()) return;
+  message('settings-error');
   try {
     const profile = validateProfile({ locale: $('locale').value, length: +$('length').value,
       horizon: +$('horizon').value, mode: $('legality').value, prior: $('prior').value });
     const source = $('source').value;
+    const kind = session.kind;
     const pack = source === 'custom' ? customPack : source === 'tiny' ? tinyPack() : await builtin(profile.locale, profile.length);
-    await selectSession(newSession(pack, profile, session.kind), source);
-    $('settings-dialog').close();
+    if (!current()) return;
+    const selected = await newSession(pack, profile, kind);
+    if (!current()) return;
+    await selectSession(selected, source);
+    if (current()) dialog.close();
   } catch (error) {
-    message('settings-error', error.message);
+    if (current()) message('settings-error', error.message);
   }
 });
 $('tools-toggle').addEventListener('click', () => {
