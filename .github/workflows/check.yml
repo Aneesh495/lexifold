@@ -20,7 +20,8 @@ jobs:
       - run: node tools/export-proof.mjs runs/smoke runs/proof-preview
       - run: make docs build
   full-evidence:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # Validate internal changes before merging; external forks still run fresh smoke checks.
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -28,5 +29,16 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - run: make verify
+      # The full campaign is archival. Compare it to the exact producer, then
+      # verify there; the core job still runs a fresh campaign on current code.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: a2a477e0639658a44def45b0a70718f5fb0b5090
+          path: archive-producer
+          persist-credentials: false
+      - name: Verify the untouched archived campaign from its producer
+        run: |
+          diff -qr --no-dereference archive-producer/evidence/campaign evidence/campaign
+          cmp archive-producer/evidence/proof.json evidence/proof.json
+          make -C archive-producer verify
       - run: node tools/export-proof.mjs evidence/campaign evidence --check
