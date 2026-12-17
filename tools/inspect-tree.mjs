@@ -16,6 +16,9 @@ if (selector === 'tiny') {
   tree = record.tree;
 }
 for (const part of pattern ? pattern.split(',') : []) {
+  if (!/^[0-9]+$/.test(part) || !Number.isSafeInteger(Number(part))) {
+    throw new Error(`Invalid feedback code ${JSON.stringify(part)}: use a decimal integer.`);
+  }
   if (!tree?.b) throw new Error('This path already ended.');
   tree = tree.b.find(([code]) => code === Number(part))?.[1];
   if (!tree) throw new Error('The feedback is unreachable on the selected path.');
