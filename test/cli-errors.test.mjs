@@ -35,3 +35,19 @@ test('the server rejects an invalid PORT without a stack trace', () => {
     assert.doesNotMatch(result.stderr, /\n\s+at /);
   }
 });
+
+test('inspect-tree accepts only actual decimal feedback codes', () => {
+  const args = ['tools/inspect-tree.mjs', 'evidence/campaign', 'tiny'];
+  const root = run(args);
+  assert.equal(root.status, 0, root.stderr);
+  const [code] = JSON.parse(root.stdout).feedbackCodes;
+  const valid = run([...args, String(code)]);
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal(JSON.parse(valid.stdout).pattern, String(code));
+  for (const token of ['0x' + code.toString(16), code + 'e0', '+' + code]) {
+    const invalid = run([...args, token]);
+    assert.equal(invalid.status, 1, token);
+    assert.match(invalid.stderr, /Invalid feedback code/);
+    assert.equal(invalid.stdout, '');
+  }
+});
