@@ -37,7 +37,7 @@ jobs:
           import assert from 'node:assert/strict';
           import { createHash } from 'node:crypto';
           import { execFileSync } from 'node:child_process';
-          import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+          import { copyFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
 
           const output = 'runs/release-browser';
           const campaignPath = 'runs/release-campaign/manifest.json';
@@ -65,7 +65,8 @@ jobs:
             assert.equal(digest(`${output}/${name}`), capture.sha256);
           }
           assert.equal(Object.keys(browser.screenshots).length, 3);
-          copyFileSync(campaignPath, `${output}/campaign-manifest.json`);
+          // Keep the matching run, not just the digest, for independent replay.
+          cpSync('runs/release-campaign', `${output}/campaign`, { recursive: true });
           writeFileSync(`${output}/candidate-binding.json`, JSON.stringify({
             head, source: browser.source, runId: campaign.runId,
             campaignSha256: digest(campaignPath), browserSha256: digest(`${output}/browser.json`),
