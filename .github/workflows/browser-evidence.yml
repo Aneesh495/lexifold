@@ -10,7 +10,7 @@ jobs:
   browser-receipt:
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -21,11 +21,58 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts
       - run: npx --no-install playwright install --with-deps chromium --only-shell
+      - name: Produce and independently replay current candidate evidence
+        run: |
+          make acceptance RUN=runs/release-campaign
+          node tools/export-proof.mjs runs/release-campaign evidence
+          node tools/export-proof.mjs runs/release-campaign evidence --check
       - run: make docs build
       - name: Exercise the built site and capture the browser receipt
         env:
           LEXIFOLD_UI_BUILD: '1'
         run: make ui-test UI=runs/release-browser
+      - name: Bind the browser receipt to the candidate proof actually served
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { createHash } from 'node:crypto';
+          import { execFileSync } from 'node:child_process';
+          import { copyFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
+
+          const output = 'runs/release-browser';
+          const campaignPath = 'runs/release-campaign/manifest.json';
+          const read = path => JSON.parse(readFileSync(path, 'utf8'));
+          const digest = path => createHash('sha256').update(readFileSync(path)).digest('hex');
+          const campaign = read(campaignPath);
+          const browser = read(`${output}/browser.json`);
+          const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+          assert.equal(campaign.revision, head);
+          assert.equal(campaign.source.sha256, browser.source);
+          assert.equal(campaign.completed, 60);
+          assert.equal(campaign.failed, 0);
+          assert.equal(browser.checks.length, 6);
+          assert(browser.checks.every(check => check.outcome === 'passed'));
+
+          const proofFiles = {};
+          for (const name of ['proof.json', 'summary.json']) {
+            const built = `dist/evidence/${name}`;
+            assert.equal(read(built).runId, campaign.runId);
+            assert.equal(digest(built), digest(`evidence/${name}`));
+            copyFileSync(built, `${output}/${name}`);
+            proofFiles[name] = digest(built);
+          }
+          for (const [name, capture] of Object.entries(browser.screenshots)) {
+            assert.equal(digest(`${output}/${name}`), capture.sha256);
+          }
+          assert.equal(Object.keys(browser.screenshots).length, 3);
+          // Keep the matching run, not just the digest, for independent replay.
+          cpSync('runs/release-campaign', `${output}/campaign`, { recursive: true });
+          writeFileSync(`${output}/candidate-binding.json`, JSON.stringify({
+            head, source: browser.source, runId: campaign.runId,
+            campaignSha256: digest(campaignPath), browserSha256: digest(`${output}/browser.json`),
+            proofFiles,
+          }) + '\n');
+          JS
       - name: Preserve observed evidence, not a published release
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
