@@ -46,4 +46,13 @@ If worker loading fails, retry **Analyze**. A cancelled worker is replaced on re
 
 From a clean checkout containing matched campaign, browser and documentation evidence, run `make release`. The packager checks artifacts and verifies the mathematical bundle before writing a Git archive and SHA-256 record. A new version can use a new Git tag with its own raw evidence. The local archive can be unpacked and served independently.
 
+For a fresh release candidate, download and extract the exact revision's browser-evidence
+artifact and run `node tools/release.mjs --evidence /path/to/extracted-artifact` from a
+clean checkout of that revision. This binds the campaign, browser checks, screenshots,
+and regenerated proof to the same run before packaging. Keep the verified evidence
+artifact alongside the source archive: the Git archive contains committed files only.
+The release record includes the digest of `candidate-binding.json`. To replay the fresh
+campaign after extracting the source archive, use `make verify RUN=/path/to/extracted-artifact/campaign`.
+This staging command creates neither a tag nor a GitHub release.
+
 Disk accounting is available via `make doctor`. Set `LEXIFOLD_SCRATCH` to an attributable scratch root when reproducing data or using a separate clean checkout. Normal runtime has a 24 MiB feedback-page budget and bounded import, search, state-cache and tree sizes. [Build tooling](../tools/build.mjs), [doctor](../tools/doctor.mjs), [release tooling](../tools/release.mjs)
