@@ -73,6 +73,36 @@ jobs:
             proofFiles,
           }) + '\n');
           JS
+      - name: Package a clean source candidate against the matching receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$GITHUB_WORKSPACE/runs/release-browser"
+          candidate="$RUNNER_TEMP/lexifold-release-source"
+          output="$RUNNER_TEMP/lexifold-release-assets"
+          detached="$RUNNER_TEMP/lexifold-release-detached"
+          git worktree add --detach "$candidate" HEAD
+          (
+            cd "$candidate"
+            RELEASE_DIR="$output" node tools/release.mjs --evidence "$evidence"
+          )
+          release="$(find "$output" -name '*-release.json' -type f)"
+          archive="$(node -p 'require(process.argv[1]).archive' "$release")"
+          expected="$(node -p 'require(process.argv[1]).sha256' "$release")"
+          printf '%s  %s\n' "$expected" "$output/$archive" | sha256sum --check
+          mkdir "$detached"
+          tar -xzf "$output/$archive" -C "$detached" --strip-components=1
+          (
+            cd "$detached"
+            make test build
+          )
+      - name: Preserve staged source assets, not a published release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lexifold-source-candidate-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/lexifold-release-assets/
+          if-no-files-found: error
+          retention-days: 7
       - name: Preserve observed evidence, not a published release
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
