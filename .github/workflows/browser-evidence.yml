@@ -1,0 +1,35 @@
+name: Lexifold browser evidence
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/browser-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-receipt:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps chromium --only-shell
+      - run: make docs build
+      - name: Exercise the built site and capture the browser receipt
+        env:
+          LEXIFOLD_UI_BUILD: '1'
+        run: make ui-test UI=runs/release-browser
+      - name: Preserve observed evidence, not a published release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lexifold-browser-${{ github.event.pull_request.head.sha || github.sha }}
+          path: runs/release-browser/
+          if-no-files-found: error
+          retention-days: 7
