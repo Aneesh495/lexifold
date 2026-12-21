@@ -51,3 +51,16 @@ test('inspect-tree accepts only actual decimal feedback codes', () => {
     assert.equal(invalid.stdout, '');
   }
 });
+
+test('solve and inspect-tree reject extra arguments instead of ignoring them', () => {
+  for (const args of [
+    ['tools/solve.mjs', 'tiny', 'success', 'open', 'uniform', '', 'unexpected'],
+    ['tools/inspect-tree.mjs', 'evidence/campaign', 'tiny', '', 'unexpected'],
+  ]) {
+    const result = run(args);
+    assert.equal(result.status, 1, args[0]);
+    assert.equal(result.stdout, '', args[0]);
+    assert.match(result.stderr, /Usage:/);
+    assert.doesNotMatch(result.stderr, /\n\s+at /);
+  }
+});

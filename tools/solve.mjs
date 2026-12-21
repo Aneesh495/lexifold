@@ -6,6 +6,9 @@ import { readJson } from './evidence-io.mjs';
 
 
 try {
+  if (process.argv.length > 7) {
+    throw new Error('Usage: solve [pack] [minimax|success] [mode] [prior] [history.json]');
+  }
   const [input, objective = 'success', mode = 'open', prior = 'uniform', historyFile] = process.argv.slice(2);
   if (!['minimax', 'success'].includes(objective)) throw new Error('Expected objective: minimax or success.');
   const pack = input?.endsWith('.json') ? await readJson(input) : await dataset(input ?? 'tiny');
