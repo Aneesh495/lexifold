@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { readReleaseEvidence } from './release-evidence.mjs';
+import { archiveWithEvidence, readReleaseEvidence } from './release-evidence.mjs';
 import { atomic, json, local, project, readJson, revision, sha, sourceIdentity } from './evidence-io.mjs';
 
 const args = process.argv.slice(2);
@@ -38,8 +38,9 @@ execFileSync(process.execPath, ['tools/verify.mjs', input], { cwd: project, stdi
 execFileSync(process.execPath, ['tools/check-docs.mjs'], { cwd: project, stdio: 'inherit' });
 await mkdir(output, { recursive: true });
 const name = `lexifold-v${version}.tar.gz`;
-const bytes = execFileSync('git', ['archive', '--format=tar.gz', '--prefix=lexifold/', candidate],
+const committedArchive = execFileSync('git', ['archive', '--format=tar.gz', '--prefix=lexifold/', candidate],
   { cwd: project, maxBuffer: 32 * 1024 * 1024 });
+const bytes = externalRun ? await archiveWithEvidence(committedArchive, evidenceDir) : committedArchive;
 await atomic(join(output, name), bytes);
 await atomic(join(output, `lexifold-v${version}-release.json`), json({
   version, revision: candidate, source: source.sha256, runId,
