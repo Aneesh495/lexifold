@@ -94,7 +94,7 @@ jobs:
           tar -xzf "$output/$archive" -C "$detached" --strip-components=1
           (
             cd "$detached"
-            make test build
+            make test build verify
           )
       - name: Preserve staged source assets, not a published release
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

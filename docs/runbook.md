@@ -49,10 +49,12 @@ From a clean checkout containing matched campaign, browser and documentation evi
 For a fresh release candidate, download and extract the exact revision's browser-evidence
 artifact and run `node tools/release.mjs --evidence /path/to/extracted-artifact` from a
 clean checkout of that revision. This binds the campaign, browser checks, screenshots,
-and regenerated proof to the same run before packaging. Keep the verified evidence
-artifact alongside the source archive: the Git archive contains committed files only.
-The release record includes the digest of `candidate-binding.json`. To replay the fresh
-campaign after extracting the source archive, use `make verify RUN=/path/to/extracted-artifact/campaign`.
-This staging command creates neither a tag nor a GitHub release.
+and regenerated proof to the same run before packaging. The packager preserves committed source but replaces the archived campaign, browser captures,
+proof and summary with the verified evidence. It stores `evidence/candidate-binding.json`
+whose digest is in the release record. Historical demonstration and control logs remain
+source snapshots, not part of the fresh bound receipt. Run `make verify` after extracting
+the standalone archive to independently replay the included campaign. Keep the original
+hosted artifact for provenance.
+The external-evidence command requires the system `tar` tool. This staging command creates neither a tag nor a GitHub release.
 
 Disk accounting is available via `make doctor`. Set `LEXIFOLD_SCRATCH` to an attributable scratch root when reproducing data or using a separate clean checkout. Normal runtime has a 24 MiB feedback-page budget and bounded import, search, state-cache and tree sizes. [Build tooling](../tools/build.mjs), [doctor](../tools/doctor.mjs), [release tooling](../tools/release.mjs)

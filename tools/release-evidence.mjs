@@ -1,5 +1,7 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { cp, lstat, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 import { sha } from './evidence-io.mjs';
 
 const captures = ['studio-desktop.png', 'studio-mobile.png', 'studio-proof.png'];
@@ -40,4 +42,46 @@ export async function readReleaseEvidence(dir, head, source) {
       `Browser screenshot differs: ${name}`);
   }
   return { input, runId: manifest.runId, bindingSha256: sha(bindingBytes) };
+}
+
+// Called only after readReleaseEvidence, export-proof --check and verify pass.
+// Keep the committed source intact, but replace its historical campaign and
+// browser evidence with the exact accepted artifacts in the release directory.
+export async function archiveWithEvidence(committedArchive, dir) {
+  const regular = async path => {
+    const info = await lstat(path);
+    check(info.isFile() || info.isDirectory(), 'Cannot package nonregular evidence.');
+    return true;
+  };
+  const campaign = join(dir, 'campaign');
+  const manifest = JSON.parse(await readFile(join(campaign, 'manifest.json'), 'utf8'));
+  const expected = new Set(['manifest.json', ...Object.keys(manifest.files ?? {})]);
+  const campaignFilter = async path => {
+    await regular(path);
+    const name = relative(campaign, path).split('\\').join('/');
+    const info = await lstat(path);
+    if (info.isDirectory()) return name === '' || [...expected].some(file => file.startsWith(name + '/'));
+    return expected.has(name);
+  };
+  const stage = await mkdtemp(join(tmpdir(), 'lexifold-package-'));
+  const root = join(stage, 'lexifold', 'evidence');
+  try {
+    execFileSync('tar', ['-xzf', '-', '-C', stage], { input: committedArchive });
+    for (const name of ['campaign', 'browser']) {
+      await rm(join(root, name), { recursive: true, force: true });
+    }
+    await mkdir(join(root, 'browser'), { recursive: true });
+    await cp(campaign, join(root, 'campaign'), { recursive: true, filter: campaignFilter });
+    for (const name of ['proof.json', 'summary.json', 'candidate-binding.json']) {
+      await regular(join(dir, name));
+      await cp(join(dir, name), join(root, name));
+    }
+    for (const name of ['browser.json', ...captures]) {
+      await regular(join(dir, name));
+      await cp(join(dir, name), join(root, 'browser', name));
+    }
+    return execFileSync('tar', ['-czf', '-', '-C', stage, 'lexifold'], { maxBuffer: 32 * 1024 * 1024 });
+  } finally {
+    await rm(stage, { recursive: true, force: true });
+  }
 }
