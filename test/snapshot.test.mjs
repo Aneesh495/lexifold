@@ -26,3 +26,15 @@ test('forged, oversized, and version-mismatched imports are rejected', async () 
   assert.throws(() => parseImport('x'.repeat(2100000)), /limit/);
   assert.throws(() => parseImport('{"version":1,'), /valid JSON/);
 });
+
+test('editing an exported snapshot cannot mutate the live session', async () => {
+  const session = await newSession(tinyPack(), defaultProfile, 'solo');
+  session.state = session.model.observe(session.state, 'allee', session.host.feedback('allee'));
+  const before = JSON.stringify(snapshot(session));
+  const exported = snapshot(session);
+  exported.history[0].word = 'other';
+  exported.history.push({word:'other', code:0});
+  exported.challenge.rules.horizon = 99;
+  exported.pack.guesses.pop();
+  assert.equal(JSON.stringify(snapshot(session)), before);
+});
