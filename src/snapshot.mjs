@@ -21,9 +21,9 @@ export async function newSession(pack, profile, kind, challenge) {
 }
 
 export function snapshot(session) {
-  return { version: 1, type: 'lexifold-snapshot', pack: session.model.pack, profile: session.model.profile,
+  return structuredClone({ version: 1, type: 'lexifold-snapshot', pack: session.model.pack, profile: session.model.profile,
     kind: session.kind, challenge: session.challenge, history: session.state.history, bot: session.bot.history,
-    revealed: session.revealed };
+    revealed: session.revealed });
 }
 
 export async function restore(record) {
