@@ -1,6 +1,7 @@
 import { cp, lstat, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
+import { gzipSync } from 'node:zlib';
 import { join, relative } from 'node:path';
 import { sha } from './evidence-io.mjs';
 
@@ -80,7 +81,12 @@ export async function archiveWithEvidence(committedArchive, dir) {
       await regular(join(dir, name));
       await cp(join(dir, name), join(root, 'browser', name));
     }
-    return execFileSync('tar', ['-czf', '-', '-C', stage, 'lexifold'], { maxBuffer: 32 * 1024 * 1024 });
+    // The Linux release runner uses GNU tar. Normalize metadata and ordering
+    // before compression so fresh staging directories do not alter the asset.
+    const tar = execFileSync('tar', ['--format=ustar', '--sort=name', '--mtime=@0',
+      '--owner=0', '--group=0', '--numeric-owner', '-cf', '-', '-C', stage, 'lexifold'],
+      { maxBuffer: 32 * 1024 * 1024 });
+    return gzipSync(tar, { level: 9 });
   } finally {
     await rm(stage, { recursive: true, force: true });
   }
