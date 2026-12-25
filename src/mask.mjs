@@ -20,6 +20,7 @@ export class Mask {
   }
 
   add(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= this.size) throw new RangeError('Mask index outside its integer domain');
     const bit = 1 << (index & 31);
     const word = index >>> 5;
     if (!(this.words[word] & bit)) {
@@ -29,7 +30,7 @@ export class Mask {
   }
 
   has(index) {
-    return index >= 0 && index < this.size && Boolean(this.words[index >>> 5] & (1 << (index & 31)));
+    return Number.isInteger(index) && index >= 0 && index < this.size && Boolean(this.words[index >>> 5] & (1 << (index & 31)));
   }
 
   *[Symbol.iterator]() {
