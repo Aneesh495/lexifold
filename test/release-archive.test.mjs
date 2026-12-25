@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile, symlink } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile, symlink, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -50,4 +50,15 @@ test('refuses symlinks in supplied campaign instead of packaging external files'
   const { fresh, archive } = await fixture(t);
   await symlink(join(fresh, 'proof.json'), join(fresh, 'campaign', 'alias'));
   await assert.rejects(archiveWithEvidence(archive, fresh), /nonregular evidence/);
+});
+
+test('identical evidence bytes reproduce the exact archive across changed timestamps', async t => {
+  const { fresh, archive } = await fixture(t);
+  const first = await archiveWithEvidence(archive, fresh);
+  const time = new Date('2001-01-01T00:00:00Z');
+  await utimes(join(fresh, 'proof.json'), time, time);
+  // Ensure creation of the second temporary staging tree crosses a tar timestamp tick.
+  await new Promise(resolve => setTimeout(resolve, 1100));
+  const second = await archiveWithEvidence(archive, fresh);
+  assert.deepEqual(second, first);
 });
