@@ -3,6 +3,8 @@ import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { atomic, json, local, project, readJson, sha } from './evidence-io.mjs';
 
+try {
+
 const source = local(process.argv[2] ?? 'runs/smoke');
 const parent = join(project, 'runs');
 await atomic(join(parent, '.keep'), '');
@@ -65,4 +67,9 @@ try {
     observed }));
 } finally {
   await rm(dir, { recursive: true, force: true });
+}
+} catch (error) {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error(reason);
+  process.exitCode = 1;
 }

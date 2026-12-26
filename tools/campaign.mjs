@@ -8,6 +8,8 @@ import { benchmarkTree, makeTree, policyReplay, rollup, rootCertificate } from '
 import { atomic, json, local, project, revision, sha, sourceIdentity } from './evidence-io.mjs';
 import { campaign, dataset, dataVersion, mainDataset, smallCases } from './workloads.mjs';
 
+try {
+
 const [kind = 'smoke', dest = 'runs/smoke'] = process.argv.slice(2);
 if (!['smoke', 'full'].includes(kind)) throw new Error('Choose full or smoke.');
 const directory = local(dest);
@@ -112,3 +114,8 @@ await atomic(join(directory, 'manifest.json'), json(manifest));
 const inputManifest = await readFile(join(project, 'data', 'manifest.json'));
 console.log(`Finished ${manifest.completed}/${expectedRuns.length} runs; data manifest ${sha(inputManifest)}`);
 if (manifest.failed) process.exitCode = 1;
+} catch (error) {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error('' + reason);
+  process.exitCode = 1;
+}
