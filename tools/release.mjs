@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { archiveWithEvidence, readReleaseEvidence } from './release-evidence.mjs';
 import { atomic, json, local, project, readJson, revision, sha, sourceIdentity } from './evidence-io.mjs';
 
+try {
+
 const args = process.argv.slice(2);
 const external = args[0] === '--evidence';
 if ((external && args.length !== 2) || (!external && (args.length > 1 || args[0]?.startsWith('--')))) {
@@ -48,3 +50,8 @@ await atomic(join(output, `lexifold-v${version}-release.json`), json({
   ...(externalRun ? { evidenceBindingSha256: externalRun.bindingSha256 } : {}),
 }));
 console.log(`Packaged ${name}: ${sha(bytes)}`);
+} catch (error) {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error('Could not build release: ' + reason);
+  process.exitCode = 1;
+}
