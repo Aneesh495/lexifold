@@ -94,3 +94,10 @@ test('negative controls report a missing evidence directory on one line', () => 
   assert.match(result.stderr, /ENOENT/);
   assert.doesNotMatch(result.stderr, /\n\s+at /);
 });
+
+test('release reports a missing evidence directory on one line', () => {
+  const result = run(['tools/release.mjs', '/no/such/dir/out']);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^Could not build release:/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
