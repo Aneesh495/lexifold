@@ -64,3 +64,19 @@ test('solve and inspect-tree reject extra arguments instead of ignoring them', (
     assert.doesNotMatch(result.stderr, /\n\s+at /);
   }
 });
+
+test('demo reports an unwritable output path without a stack trace', () => {
+  for (const output of ['/no/such/dir/out.json', '/tmp']) {
+    const result = run(['tools/demo.mjs', output]);
+    assert.equal(result.status, 1, output);
+    assert.match(result.stderr, /Could not write demo output:/);
+    assert.doesNotMatch(result.stderr, /\n\s+at /);
+  }
+});
+
+test('export-proof reports a missing evidence directory without a stack trace', () => {
+  const result = run(['tools/export-proof.mjs', '/no/such/dir/out']);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Could not export proof: ENOENT/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
