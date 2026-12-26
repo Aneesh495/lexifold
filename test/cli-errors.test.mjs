@@ -80,3 +80,17 @@ test('export-proof reports a missing evidence directory without a stack trace', 
   assert.match(result.stderr, /Could not export proof: ENOENT/);
   assert.doesNotMatch(result.stderr, /\n\s+at /);
 });
+
+test('campaign rejects an unknown kind on one line', () => {
+  const result = run(['tools/campaign.mjs', '/no/such']);
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr.trim(), 'Choose full or smoke.');
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
+
+test('negative controls report a missing evidence directory on one line', () => {
+  const result = run(['tools/negative-controls.mjs', '/no/such']);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ENOENT/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
