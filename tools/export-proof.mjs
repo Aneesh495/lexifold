@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { atomic, json, local, readJson } from './evidence-io.mjs';
 import { dataset } from './workloads.mjs';
 
+async function main() {
+
 const [source = 'evidence/campaign', output = 'evidence'] = process.argv.slice(2).map(local);
 const tiny = await readJson(join(source, 'tiny.json'));
 const summary = await readJson(join(source, 'summary.json'));
@@ -40,3 +42,10 @@ for (const [name, bytes] of Object.entries(views)) {
     if (await readFile(path, 'utf8') !== bytes) throw new Error(`Public evidence differs: ${name}`);
   } else await atomic(path, bytes);
 }
+}
+
+main().catch((error) => {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error('Could not export proof: ' + reason);
+  process.exitCode = 1;
+});

@@ -35,5 +35,11 @@ const result = { input, turns, probe: { ...describe(model, state, guess), win: p
   exact: recommendation,
   feedbackKey: ['absent', 'elsewhere', 'exact'] };
 const text = JSON.stringify(result, null, 2) + '\n';
-await atomic(local(process.argv[2] ?? 'runs/demo.json'), text);
+try {
+  await atomic(local(process.argv[2] ?? 'runs/demo.json'), text);
+} catch (error) {
+  const reason = error && error.code ? error.code : (error && error.message ? error.message : String(error));
+  console.error('Could not write demo output: ' + reason);
+  process.exit(1);
+}
 process.stdout.write(text);
