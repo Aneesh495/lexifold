@@ -20,7 +20,7 @@ test('standalone probe study archive is reproducible and runs isolated native te
     execFileSync('tar',['-xf',one,'-C',isolated]);
     const env={...process.env};delete env.NODE_TEST_CONTEXT;
     const run=execFileSync(process.execPath,['--test','test/probe-study.test.mjs','test/probe-study-certificate.test.mjs','test/probe-study-cli.test.mjs'],{cwd:isolated,env,encoding:'utf8',timeout:20000});
-    assert.match(run,/pass 11/);
+    assert.match(run,/pass 12/);
     const rebuilt=execFileSync(process.execPath,['studies/probe-sets/package.mjs',third],{cwd:isolated,encoding:'utf8'}).trim();
     assert.equal(rebuilt,hash);
     assert.deepEqual(readFileSync(one),readFileSync(third));
