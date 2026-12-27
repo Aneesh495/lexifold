@@ -66,3 +66,37 @@ export function minimumProbeStudy(input,{budget=MAX_WORK}={}) {
   }
   throw new Error('Complete pair union must provide a distinguishing collection');
 }
+
+
+// Exact counts for all cardinality-optimal fixed probe collections, not
+// merely one minimum witness. Enumerate canonical subsets without storing
+// the whole family, and keep each probe's exact marginal inclusion count.
+export function minimumProbeFamily(input,{budget=MAX_WORK}={}) {
+  const minimum=minimumProbeStudy(input,{budget});
+  if(minimum.status!=='exact') return minimum;
+  const {probes,masks,suffix,full}=pairSeparationStudy(input);
+  const size=minimum.size;
+  if(size===0) return {...minimum,count:'1',inclusion:probes.map(probe=>[probe,'0'])};
+  let checked=minimum.checked,count=0n;
+  const selected=[],inclusion=Array(probes.length).fill(0n);
+  let interrupted=false;
+  function visit(start,left,mask) {
+    if(checked>=budget){interrupted=true;return;}
+    checked++;
+    if(left===0){
+      if(mask===full){
+        count++;
+        for(const i of selected) inclusion[i]++;
+      }
+      return;
+    }
+    if(masks.length-start<left || (mask|suffix[start])!==full)return;
+    for(let i=start;i<=masks.length-left;i++){
+      selected.push(i);visit(i+1,left-1,mask|masks[i]);selected.pop();
+      if(interrupted)return;
+    }
+  }
+  visit(0,size,0n);
+  if(interrupted)return {status:'unknown',minimum:size,checked};
+  return {...minimum,checked,count:count.toString(),inclusion:probes.map((p,i)=>[p,inclusion[i].toString()])};
+}

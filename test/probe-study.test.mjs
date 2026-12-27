@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {minimumProbeStudy,pairSeparationStudy} from '../src/probe-study.mjs';
+import {minimumProbeStudy,pairSeparationStudy,minimumProbeFamily} from '../src/probe-study.mjs';
 
 const words=['aaa','aab','aac','aba','abb','abc','aca','acb'];
 const subset=(xs,mask)=>xs.filter((_,i)=>(mask>>i)&1);
@@ -40,7 +40,8 @@ test('nonadaptive minimum probe set agrees with literal independent subsets on 3
     }
   }
   assert.equal(exact+impossible,3825);
-  assert.ok(exact>0&&impossible>0);
+  assert.equal(exact,3225);
+  assert.equal(impossible,600);
 });
 test('finite work exhaustion is unknown and exact result is order invariant',()=>{
   const input={answers:words,probes:words};
@@ -53,4 +54,38 @@ test('finite work exhaustion is unknown and exact result is order invariant',()=
   assert.equal(minimumProbeStudy({answers:['aaa','bbb'],probes:[]}).status,'impossible');
   assert.throws(()=>pairSeparationStudy({answers:['aaa','aaa'],probes:[]}),RangeError);
   assert.throws(()=>pairSeparationStudy({answers:['aaa'],probes:['bb']}),RangeError);
+});
+
+
+test('all cardinality-optimal families and per-probe support match literal enumeration',()=>{
+  let families=0,incidences=0;
+  for(let a=1;a<256;a++)for(let g=1;g<16;g++){
+    const answers=subset(words,a),probes=subset(words.slice(0,4),g);
+    const valid=[];
+    for(let mask=0;mask<2**probes.length;mask++){
+      const q=subset(probes,mask);
+      if(separates(answers,q))valid.push(q);
+    }
+    const actual=minimumProbeFamily({answers,probes});
+    if(!valid.length){assert.equal(actual.status,'impossible');continue;}
+    const size=Math.min(...valid.map(q=>q.length)),optimal=valid.filter(q=>q.length===size);
+    assert.equal(actual.status,'exact');
+    assert.equal(actual.size,size);
+    assert.equal(actual.count,String(optimal.length));
+    assert.deepEqual(actual.inclusion,probes.map(p=>[p,String(optimal.filter(q=>q.includes(p)).length)]));
+    families+=optimal.length;
+    incidences+=optimal.length*size;
+    assert.equal(actual.inclusion.reduce((acc,[,n])=>acc+BigInt(n),0n),BigInt(actual.count)*BigInt(size));
+  }
+  assert.equal(families,5038);
+  assert.equal(incidences,5708);
+});
+test('family budget does not expose a partial count as exact',()=>{
+  const input={answers:words,probes:words};
+  const complete=minimumProbeFamily(input);
+  assert.equal(complete.status,'exact');
+  assert.equal(minimumProbeFamily(input,{budget:complete.checked-1}).status,'unknown');
+  const bounded=minimumProbeFamily(input,{budget:minimumProbeStudy(input).checked});
+  assert.deepEqual(bounded,{status:'unknown',minimum:complete.size,checked:minimumProbeStudy(input).checked});
+  assert.deepEqual(minimumProbeFamily(input,{budget:complete.checked}),complete);
 });
