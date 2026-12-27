@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+const cli=fileURLToPath(new URL('../studies/probe-sets/cli.mjs',import.meta.url));
+const input={answers:['aaa','aab','aac'],probes:['aaa','aab','aac']};
+const call=(...args)=>{const r=spawnSync(process.execPath,[cli,...args],{encoding:'utf8',timeout:5000});
+  const value=r.stdout?JSON.parse(r.stdout):null;return {status:r.status,value};};
+test('offline probe CLI completes or reports explicit unknown and invalid',()=>{
+  const family=call('family',JSON.stringify(input));
+  assert.equal(family.status,0);assert.equal(family.value.status,'exact');
+  const at=call('at',JSON.stringify(input),'0');assert.equal(at.status,0);
+  const rank=call('rank',JSON.stringify(input),JSON.stringify(at.value.selection));
+  assert.equal(rank.value.rank,'0');
+  const cert=call('certificate',JSON.stringify(input));
+  const verified=call('verify',JSON.stringify(cert.value.certificate));
+  assert.equal(verified.status,0);assert.equal(verified.value.status,'verified');
+  const bad=structuredClone(cert.value.certificate);bad.claim.count='999';
+  assert.equal(call('verify',JSON.stringify(bad)).status,2);
+  assert.equal(call('--budget','0','family',JSON.stringify(input)).status,3);
+  assert.equal(call('family','{bad').status,2);
+});
