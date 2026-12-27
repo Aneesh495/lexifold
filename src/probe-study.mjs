@@ -1,0 +1,68 @@
+// Standalone finite combinatorial study of fictional word-puzzle feedback.
+// A fixed collection of probes identifies a hidden answer exactly when
+// every pair of candidate words is separated by at least one feedback code.
+// This is nonadaptive and does not model guess order, win turns, or outside games.
+import { score } from './feedback.mjs';
+
+const MAX_ANSWERS=16, MAX_PROBES=20, MAX_WORK=1_000_000;
+
+function canonicalWords(words, limit, length, name) {
+  if (!Array.isArray(words) || words.length > limit ||
+      words.some(w=>typeof w!=='string' || !/^[a-z]{3,8}$/.test(w) || w.length!==length) ||
+      new Set(words).size !== words.length) throw new RangeError('Invalid '+name);
+  return [...words].sort();
+}
+
+export function probeStudyInput(input) {
+  if (!input || !Array.isArray(input.answers) || !input.answers.length ||
+      typeof input.answers[0] !== 'string') throw new RangeError('Expected finite fictional answer words');
+  const length=input.answers[0].length;
+  return {answers:canonicalWords(input.answers,MAX_ANSWERS,length,'answers'),
+    probes:canonicalWords(input.probes,MAX_PROBES,length,'probes')};
+}
+
+export function pairSeparationStudy(input) {
+  const {answers,probes}=probeStudyInput(input);
+  const pairs=[];
+  for(let i=0;i<answers.length;i++) for(let j=i+1;j<answers.length;j++) pairs.push([i,j]);
+  const masks=probes.map(probe=>{
+    const codes=answers.map(answer=>score(probe,answer));
+    return pairs.reduce((m,[i,j],id)=>codes[i]!==codes[j] ? m | (1n<<BigInt(id)):m,0n);
+  });
+  const full=(1n<<BigInt(pairs.length))-1n;
+  const suffix=Array(masks.length+1).fill(0n);
+  for(let i=masks.length-1;i>=0;i--) suffix[i]=suffix[i+1]|masks[i];
+  return {answers,probes,pairs,masks,full,suffix};
+}
+
+export function minimumProbeStudy(input,{budget=MAX_WORK}={}) {
+  if(!Number.isInteger(budget)||budget<0||budget>MAX_WORK) throw new RangeError('Invalid work budget');
+  const data=pairSeparationStudy(input),{answers,probes,pairs,masks,full,suffix}=data;
+  if(full===0n) return {status:'exact',size:0,witness:[],checked:0};
+  if(suffix[0]!==full) {
+    const id=pairs.findIndex((_,i)=>(suffix[0]&(1n<<BigInt(i)))===0n);
+    return {status:'impossible',pair:pairs[id].map(i=>answers[i]),checked:0};
+  }
+  let checked=0;
+  const chosen=[];
+  const exhausted=Symbol('exhausted');
+  function visit(start,left,mask) {
+    if(checked>=budget) return exhausted;
+    checked++;
+    if(left===0) return mask===full ? [...chosen] : null;
+    if(masks.length-start<left || (mask|suffix[start])!==full) return null;
+    for(let i=start;i<=masks.length-left;i++) {
+      chosen.push(i);
+      const result=visit(i+1,left-1,mask|masks[i]);
+      chosen.pop();
+      if(result!==null) return result;
+    }
+    return null;
+  }
+  for(let size=1;size<=probes.length;size++){
+    const result=visit(0,size,0n);
+    if(result===exhausted) return {status:'unknown',lowerBound:size,checked};
+    if(result!==null) return {status:'exact',size,witness:result.map(i=>probes[i]),checked};
+  }
+  throw new Error('Complete pair union must provide a distinguishing collection');
+}
