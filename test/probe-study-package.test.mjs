@@ -19,8 +19,11 @@ test('standalone probe study archive is reproducible and runs isolated native te
     mkdirSync(isolated);
     execFileSync('tar',['-xf',one,'-C',isolated]);
     const env={...process.env};delete env.NODE_TEST_CONTEXT;
-    const run=execFileSync(process.execPath,['--test','test/probe-study.test.mjs','test/probe-study-certificate.test.mjs','test/probe-study-cli.test.mjs'],{cwd:isolated,env,encoding:'utf8',timeout:20000});
-    assert.match(run,/pass 12/);
+    const run=execFileSync(process.execPath,['--test','test/probe-study.test.mjs','test/probe-study-certificate.test.mjs','test/probe-study-cli.test.mjs','test/robust-probe-study.test.mjs','test/robust-probe-certificate.test.mjs','test/robust-probe-cli.test.mjs','test/robust-probe-replay.test.mjs'],{cwd:isolated,env,encoding:'utf8',timeout:20000});
+    assert.match(run,/pass 22/);
+    assert.match(run,/full bounded 16-answer 20-probe robustness curve/);
+    assert.match(run,/robust CLI cleanly distinguishes/);
+    assert.match(run,/local certified design replays/);
     const rebuilt=execFileSync(process.execPath,['studies/probe-sets/package.mjs',third],{cwd:isolated,encoding:'utf8'}).trim();
     assert.equal(rebuilt,hash);
     assert.deepEqual(readFileSync(one),readFileSync(third));

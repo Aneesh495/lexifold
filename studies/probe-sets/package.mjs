@@ -7,13 +7,20 @@ const files=[
   'src/feedback.mjs',
   'src/probe-study-certificate.mjs',
   'src/probe-study.mjs',
+  'src/robust-probe-certificate.mjs',
+  'src/robust-probe-replay.mjs',
+  'src/robust-probe-study.mjs',
   'studies/probe-sets/README.md',
   'studies/probe-sets/cli.mjs',
   'studies/probe-sets/package.mjs',
   'test/probe-study-certificate.test.mjs',
   'test/probe-study-cli.test.mjs',
   'test/probe-study-package.test.mjs',
-  'test/probe-study.test.mjs'
+  'test/probe-study.test.mjs',
+  'test/robust-probe-certificate.test.mjs',
+  'test/robust-probe-cli.test.mjs',
+  'test/robust-probe-replay.test.mjs',
+  'test/robust-probe-study.test.mjs'
 ];
 function header(name,size){
   const h=Buffer.alloc(512);
