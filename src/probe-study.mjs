@@ -8,7 +8,7 @@ const MAX_ANSWERS=16, MAX_PROBES=20, MAX_WORK=1_000_000;
 
 function canonicalWords(words, limit, length, name) {
   if (!Array.isArray(words) || words.length > limit ||
-      words.some(w=>typeof w!=='string' || !/^[a-z]{3,8}$/.test(w) || w.length!==length) ||
+      Array.from(words).some(w=>typeof w!=='string' || !/^[a-z]{3,8}$/.test(w) || w.length!==length) ||
       new Set(words).size !== words.length) throw new RangeError('Invalid '+name);
   return [...words].sort();
 }
