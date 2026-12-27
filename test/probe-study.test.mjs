@@ -148,3 +148,12 @@ test('full bounded 16-answer 20-probe controls include redundant probes and dens
   assert.equal(probeFamilyRank(sparse,['ddd','bbb','ccc']).rank,'3');
   assert.equal(minimumProbeFamily(sparse,{budget:family.checked-1}).status,'unknown');
 });
+
+test('sparse fictional study word arrays do not invent empty probes', () => {
+  const sparse = Array(1);
+  assert.throws(() => pairSeparationStudy({answers:['abc'],probes:sparse}), RangeError);
+  assert.throws(() => minimumProbeStudy({answers:['abc'],probes:sparse}), RangeError);
+  assert.throws(() => minimumProbeStudy({answers:['abc', , 'def'],probes:[]}), RangeError);
+  assert.deepEqual(minimumProbeStudy({answers:['abc'],probes:[]}),
+    {status:'exact',size:0,witness:[],checked:0});
+});
