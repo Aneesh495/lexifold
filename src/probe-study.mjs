@@ -100,3 +100,74 @@ export function minimumProbeFamily(input,{budget=MAX_WORK}={}) {
   if(interrupted)return {status:'unknown',minimum:size,checked};
   return {...minimum,checked,count:count.toString(),inclusion:probes.map((p,i)=>[p,inclusion[i].toString()])};
 }
+
+
+// Memoized include/exclude suffix counts form an independent exact index
+// over the minimum-cardinality family. No list of optimal collections is
+// needed even when many distinct subsets reach the same separation mask.
+function indexFamily(input,budget) {
+  const minimum=minimumProbeStudy(input,{budget});
+  if(minimum.status!=='exact')return {result:minimum};
+  const data=pairSeparationStudy(input),{masks,suffix,full}=data;
+  let checked=minimum.checked;
+  const memo=new Map(),stop=Symbol('budget');
+  function countAt(i,left,mask){
+    const key=i+'/'+left+'/'+mask;
+    if(memo.has(key))return memo.get(key);
+    if(checked>=budget)throw stop;
+    checked++;
+    let count;
+    if(left===0)count=mask===full?1n:0n;
+    else if(masks.length-i<left || (mask|suffix[i])!==full)count=0n;
+    else count=countAt(i+1,left-1,mask|masks[i])+countAt(i+1,left,mask);
+    memo.set(key,count);
+    return count;
+  }
+  try {
+    const total=countAt(0,minimum.size,0n);
+    return {data,minimum,countAt,total,checked};
+  }catch(error){
+    if(error!==stop)throw error;
+    return {result:{status:'unknown',minimum:minimum.size,checked}};
+  }
+}
+
+export function probeFamilyAt(input,rank,{budget=MAX_WORK}={}) {
+  if(typeof rank!=='string' || !/^(0|[1-9][0-9]{0,7})$/.test(rank))
+    throw new RangeError('Expected canonical decimal family index');
+  const index=indexFamily(input,budget);
+  if(index.result)return index.result;
+  const {data,minimum,countAt,total,checked}=index;
+  let remaining=BigInt(rank);
+  if(remaining>=total)throw new RangeError('Family index out of range');
+  const selection=[];
+  let i=0,left=minimum.size,mask=0n;
+  while(left){
+    const withCurrent=countAt(i+1,left-1,mask|data.masks[i]);
+    if(remaining<withCurrent){
+      selection.push(data.probes[i]);mask|=data.masks[i];left--;
+    }else remaining-=withCurrent;
+    i++;
+  }
+  return {status:'exact',size:minimum.size,count:total.toString(),rank,selection,checked};
+}
+
+export function probeFamilyRank(input,selection,{budget=MAX_WORK}={}) {
+  const data=pairSeparationStudy(input);
+  if(!Array.isArray(selection)||new Set(selection).size!==selection.length||
+      selection.some(p=>!data.probes.includes(p)))throw new RangeError('Expected distinct study probes');
+  const index=indexFamily(input,budget);
+  if(index.result)return index.result;
+  const {minimum,countAt,total,checked}=index;
+  if(selection.length!==minimum.size)throw new RangeError('Collection is not cardinality-optimal');
+  const wanted=new Set(selection);
+  const covered=data.probes.reduce((m,p,i)=>wanted.has(p)?m|data.masks[i]:m,0n);
+  if(covered!==data.full)throw new RangeError('Collection does not separate every pair');
+  let rank=0n,left=minimum.size,mask=0n;
+  for(let i=0;left;i++){
+    if(wanted.has(data.probes[i])){mask|=data.masks[i];left--;}
+    else rank+=countAt(i+1,left-1,mask|data.masks[i]);
+  }
+  return {status:'exact',size:minimum.size,count:total.toString(),rank:rank.toString(),
+    selection:[...selection].sort(),checked};
+}
