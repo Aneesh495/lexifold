@@ -19,6 +19,8 @@ Open <http://127.0.0.1:4173>. Node.js 22 or newer and Make are sufficient for th
 - **New session** selects 3 to 8 letters, 1 to 12 guesses, US or UK English, legality and prior. **Challenge files** imports a custom pack and exports packs, challenges and replayable snapshots.
 - **Proof explorer** steps through actual feedback branches in the released policy evidence. Read the [walkthroughs](docs/walkthroughs.md) for reproducible fixtures.
 
+The [offline finite puzzle-design lab](studies/probe-sets/README.md) also supports fixed probe collections that remain identifying after missing observations, with independently replayable minimum certificates.
+
 ## Verification
 
 | Command | Action |
