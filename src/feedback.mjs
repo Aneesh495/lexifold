@@ -119,6 +119,9 @@ export class Scores {
     if (!Number.isSafeInteger(guess) || guess < 0 || guess >= this.guesses) {
       throw new RangeError('Score record index is outside the corpus.');
     }
+    if (!(into instanceof this.ArrayType) || into.length < this.answers) {
+      throw new RangeError('Score row destination must have the correct unsigned width and capacity.');
+    }
     for (let block = 0; block < this.blocks; block++) {
       const first = block * this.block;
       this.get(guess, first);
