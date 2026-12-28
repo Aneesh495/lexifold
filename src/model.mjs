@@ -118,7 +118,12 @@ export class Model {
 
   replay(history) {
     if (!Array.isArray(history) || history.length > this.profile.horizon) throw new Error('Invalid transcript length.');
-    return history.reduce((state, row) => this.observe(state, row?.word, row?.code), this.initial());
+    let state = this.initial();
+    for (const row of history) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('Invalid transcript row.');
+      state = this.observe(state, row.word, row.code);
+    }
+    return state;
   }
 
   partition(candidates, guess, dense = false) {
