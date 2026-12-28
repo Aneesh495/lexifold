@@ -138,9 +138,34 @@ export function topMass(model, ids, keep) {
     return [...ids].sort((a, b) => model.weights[b] - model.weights[a])
       .slice(0, keep).reduce((sum, id) => sum + model.weights[id], 0);
   }
+  // Detect a monotone prefix in pack order. A sorted prefix needs no heap
+  // updates: its largest weights form one endpoint window. Once order breaks,
+  // seed the heap with that exact window and process the remaining rows once.
+  let direction = 0, end = 1;
+  let previous = model.weights[ids[0]];
+  for (; end < ids.length; end++) {
+    const value = model.weights[ids[end]];
+    const step = value > previous ? 1 : value < previous ? -1 : 0;
+    if (step && direction && step !== direction) break;
+    if (step) direction = step;
+    previous = value;
+  }
+  if (end === ids.length) {
+    const start = direction > 0 ? end - keep : 0;
+    let sum = 0;
+    for (let i = start; i < start + keep; i++) sum += model.weights[ids[i]];
+    return sum;
+  }
   const heap = [];
-  for (const id of ids) {
-    const value = model.weights[id];
+  let start = 0;
+  if (end >= keep) {
+    // Both endpoint traversals are nondecreasing, hence already a min-heap.
+    if (direction > 0) for (let i = end - keep; i < end; i++) heap.push(model.weights[ids[i]]);
+    else for (let i = keep - 1; i >= 0; i--) heap.push(model.weights[ids[i]]);
+    start = end;
+  }
+  for (let index = start; index < ids.length; index++) {
+    const value = model.weights[ids[index]];
     if (heap.length < keep) {
       let i = heap.length;
       heap.push(value);
