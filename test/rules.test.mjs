@@ -57,3 +57,20 @@ test('the game host detects a plausible but forged transcript', async () => {
   assert.throws(() => host.verify([{ word: 'allee', code: alternative }]), /challenge/);
   await assert.rejects(openHost(pack, { ...challenge, id: 'forged' }), /identity/);
 });
+
+test('score cache rejects nonfinite budgets and out-of-range record indices', () => {
+  for (const bytes of [NaN, Infinity, -1, 0.5, '256']) {
+    assert.throws(() => new Scores(['allee'], ['apple'], 5, {bytes}), /cache byte budget/i);
+  }
+  for (const bytes of [0, 256]) {
+    const matrix = new Scores(['allee', 'peels'], ['apple', 'plate'], 5, {bytes});
+    for (const invalid of [-1, 2, 0.5, NaN, Infinity, '0']) {
+      assert.throws(() => matrix.get(invalid, 0), RangeError);
+      assert.throws(() => matrix.get(0, invalid), RangeError);
+      assert.throws(() => matrix.row(invalid), RangeError);
+    }
+    assert.equal(matrix.get(0, 0),score('allee','apple'));
+    assert.deepEqual([...matrix.row(1)],[score('peels','apple'),score('peels','plate')]);
+    assert(matrix.cache.size <= (bytes ? 1 : 0));
+  }
+});

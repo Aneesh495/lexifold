@@ -77,6 +77,8 @@ export function makeAsciiKernel(guesses, answers, length) {
 
 export class Scores {
   constructor(guesses, answers, length, { bytes = 24 * 1024 ** 2, accelerate = true } = {}) {
+    if (!Number.isSafeInteger(bytes) || bytes < 0) throw new RangeError('Invalid score cache byte budget.');
+    this.guesses = guesses.length;
     this.kernel = accelerate
       ? makeAsciiKernel(guesses, answers, length)
       : (guess, answer) => score(guesses[guess], answers[answer]);
@@ -90,6 +92,10 @@ export class Scores {
   }
 
   get(guess, answer) {
+    if (!Number.isSafeInteger(guess) || guess < 0 || guess >= this.guesses ||
+        !Number.isSafeInteger(answer) || answer < 0 || answer >= this.answers) {
+      throw new RangeError('Score record index is outside the corpus.');
+    }
     if (this.limit === 0) return this.kernel(guess, answer);
     const block = Math.floor(answer / this.block);
     const key = guess * this.blocks + block;
@@ -110,6 +116,9 @@ export class Scores {
 
   // Dense traversal amortizes LRU bookkeeping across a whole block.
   row(guess, into = new this.ArrayType(this.answers)) {
+    if (!Number.isSafeInteger(guess) || guess < 0 || guess >= this.guesses) {
+      throw new RangeError('Score record index is outside the corpus.');
+    }
     for (let block = 0; block < this.blocks; block++) {
       const first = block * this.block;
       this.get(guess, first);
