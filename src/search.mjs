@@ -120,10 +120,49 @@ export function prefersSuccess(left, right) {
   return left.win > right.win || (left.win === right.win && left.cost < right.cost);
 }
 
-function topMass(model, ids, keep) {
+/** Upper bound on the winning mass of a capped feedback bucket.
+ * All pack weights are positive safe integers and the entire pack mass is
+ * below Number.MAX_SAFE_INTEGER. The order of exact integer additions is
+ * therefore immaterial. Keep only the requested largest values when sparse.
+ */
+export function topMass(model, ids, keep) {
   if (keep >= ids.length) return model.mass(ids);
-  return [...ids].sort((a, b) => model.weights[b] - model.weights[a])
-    .slice(0, keep).reduce((sum, id) => sum + model.weights[id], 0);
+  if (keep === 0) return 0;
+  if (keep === 1) {
+    let largest = 0;
+    for (const id of ids) largest = Math.max(largest, model.weights[id]);
+    return largest;
+  }
+  // Sorting is simpler for short or dense selections.
+  if (ids.length < 64 || keep * 4 >= ids.length) {
+    return [...ids].sort((a, b) => model.weights[b] - model.weights[a])
+      .slice(0, keep).reduce((sum, id) => sum + model.weights[id], 0);
+  }
+  const heap = [];
+  for (const id of ids) {
+    const value = model.weights[id];
+    if (heap.length < keep) {
+      let i = heap.length;
+      heap.push(value);
+      while (i > 0) {
+        const parent = (i - 1) >>> 1;
+        if (heap[parent] <= heap[i]) break;
+        [heap[parent], heap[i]] = [heap[i], heap[parent]];
+        i = parent;
+      }
+    } else if (value > heap[0]) {
+      heap[0] = value;
+      let i = 0;
+      while (2 * i + 1 < heap.length) {
+        let child = 2 * i + 1;
+        if (child + 1 < heap.length && heap[child + 1] < heap[child]) child++;
+        if (heap[i] <= heap[child]) break;
+        [heap[i], heap[child]] = [heap[child], heap[i]];
+        i = child;
+      }
+    }
+  }
+  return heap.reduce((sum, value) => sum + value, 0);
 }
 
 export function success(model, initial, given = {}) {
