@@ -38,7 +38,7 @@ export function validatePack(input) {
     if (cleaned !== value) throw new Error('Pack words must be lowercase ASCII.');
     return cleaned;
   };
-  const guesses = [...new Set(input.guesses.map(word))].sort();
+  const guesses = [...new Set(Array.from(input.guesses, word))].sort();
   const lookup = new Set(guesses);
   const answers = new Map();
   for (const entry of input.answers) {
