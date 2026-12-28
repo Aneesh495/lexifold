@@ -1,4 +1,5 @@
 import { choose } from './policy.mjs';
+import { score } from './feedback.mjs';
 import { feasibilityPlanner } from './feasibility.mjs';
 import { capacity, FAILURE_PENALTY } from './search.mjs';
 
@@ -100,18 +101,40 @@ export function rootCertificate(model) {
 }
 
 export function policyReplay(model, tree, caseId) {
-  const outcomes = [];
-  for (const [id, answer] of model.answerWords.entries()) {
-    let branch = tree;
-    let turns = 0;
-    while (typeof branch !== 'string') {
-      const code = model.scores.kernel(model.guessId.get(branch.g), id);
-      branch = branch.b.find(([pattern]) => pattern === code)?.[1];
-      if (branch === undefined) throw new Error('Generated tree is missing a branch.');
-      turns++;
+  const outcomes = Array(model.answerWords.length);
+  function visit(branch, state) {
+    if (typeof branch === 'string') {
+      const expected = state.solved ? 'W' : !state.remaining ? 'L' : null;
+      if (expected === null || branch !== expected) throw new Error('Policy tree terminal disagrees with the actual game state.');
+      for (const id of state.candidates) {
+        outcomes[id] = { id: `${caseId}:${id}`, answer: model.answerWords[id],
+          turns: model.profile.horizon - state.remaining, success: state.solved };
+      }
+      return;
     }
-    outcomes.push({ id: `${caseId}:${id}`, answer, turns, success: branch === 'W' });
+    if (state.solved || !state.remaining || !branch || !Array.isArray(branch.b)) {
+      throw new Error('Policy tree contains a decision outside a live game state.');
+    }
+    const guess = model.guessIndex(branch.g, state);
+    if (model.guesses[guess] !== branch.g) throw new Error('Policy tree guess is not canonical.');
+    // Independent scalar scoring, not the strategy's accelerated score kernel.
+    const groups = new Map();
+    for (const id of state.candidates) {
+      const code = score(branch.g, model.answerWords[id]);
+      if (!groups.has(code)) groups.set(code, []);
+      groups.get(code).push(id);
+    }
+    const children = new Map();
+    for (const row of branch.b) {
+      if (!Array.isArray(row) || row.length !== 2 || !groups.has(row[0]) || children.has(row[0])) {
+        throw new Error('Policy tree has an unexpected or duplicate feedback branch.');
+      }
+      children.set(row[0], row[1]);
+    }
+    if (children.size !== groups.size) throw new Error('Policy tree is missing a branch.');
+    for (const [code, ids] of groups) visit(children.get(code), model.child(state, guess, code, ids));
   }
+  visit(tree, model.initial());
   return outcomes;
 }
 
