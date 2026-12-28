@@ -204,6 +204,23 @@ export function success(model, initial, given = {}) {
     if (settings.memo.has(key)) return settings.memo.get(key);
     timeStep(settings);
     let best = { win: -1, cost: Infinity, guesses: [] };
+    if (state.remaining === 1) {
+      // No non-perfect feedback branch has any future action. A legal guess
+      // wins precisely its own surviving answer weight, and every lost unit
+      // pays the same terminal penalty. Avoid constructing feedback partitions.
+      // Preserve ordered action traversal and exact branch-budget accounting.
+      for (const guess of ordered(model, state)) {
+        if (settings.branches >= settings.workLimit) throw new SearchInterrupted();
+        check(settings, settings.branches++);
+        const answer = model.guessAnswer[guess];
+        const win = state.candidates.has(answer) ? model.weights[answer] : 0;
+        const value = { win, cost: total + FAILURE_PENALTY * (total - win) };
+        if (prefersSuccess(value, best)) best = { ...value, guesses: [guess] };
+        else if (value.win === best.win && value.cost === best.cost) best.guesses.push(guess);
+      }
+      best.guesses.sort((a, b) => a - b);
+      return remember(settings, key, best);
+    }
     forActions(model, state, settings, (guess, buckets, cached, equivalent) => {
       let value = cached;
       if (!equivalent) {
