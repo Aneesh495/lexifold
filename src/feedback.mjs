@@ -114,6 +114,16 @@ export class Scores {
     return page[answer % this.block];
   }
 
+  // A cold sparse rank must not populate unrelated answer blocks, but a
+  // complete row left by a dense rank remains valuable without new scoring.
+  hasRow(guess) {
+    if (this.limit < this.blocks) return false;
+    for (let block = 0; block < this.blocks; block++) {
+      if (!this.cache.has(guess * this.blocks + block)) return false;
+    }
+    return true;
+  }
+
   // Dense traversal amortizes LRU bookkeeping across a whole block.
   row(guess, into = new this.ArrayType(this.answers)) {
     if (!Number.isSafeInteger(guess) || guess < 0 || guess >= this.guesses) {

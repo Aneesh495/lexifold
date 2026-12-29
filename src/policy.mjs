@@ -49,10 +49,11 @@ function metrics(model, state, ids, actions, deadline, consume) {
   for (let index = 0; index < actions.length; index++) {
     if (index % 32 === 0 && performance.now() >= deadline) throw new SearchInterrupted();
     const guess = actions[index];
-    if (row) model.scores.row(guess, row);
+    const useRow = row && (2 * ids.length >= model.answerWords.length || model.scores.hasRow(guess));
+    if (useRow) model.scores.row(guess, row);
     let used = 0;
     for (const id of ids) {
-      const code = row ? row[id] : model.scores.kernel(guess, id);
+      const code = useRow ? row[id] : model.scores.kernel(guess, id);
       if (counts[code] === 0) active[used++] = code;
       counts[code]++;
       masses[code] += model.weights[id];
