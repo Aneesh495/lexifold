@@ -85,6 +85,7 @@ export class Scores {
     this.length = length;
     this.answers = answers.length;
     this.ArrayType = length <= 5 ? Uint8Array : Uint16Array;
+    this.missing = length <= 5 ? 255 : 65535; // Outside the feedback trit domain.
     this.block = 256;
     this.blocks = Math.ceil(this.answers / this.block);
     this.limit = Math.max(0, Math.floor(bytes / (this.block * this.ArrayType.BYTES_PER_ELEMENT)));
@@ -111,7 +112,43 @@ export class Scores {
       if (this.cache.size >= this.limit) this.cache.delete(this.cache.keys().next().value);
     }
     this.cache.set(key, page);
-    return page[answer % this.block];
+    const offset = answer % this.block;
+    if (page[offset] === this.missing) page[offset] = this.kernel(guess, answer);
+    return page[offset];
+  }
+
+  // Fill only the requested answer records in bounded cache pages.
+  // Previously computed records, including dense rows, are still reusable.
+  selected(guess, ids, into) {
+    if (!Number.isSafeInteger(guess) || guess < 0 || guess >= this.guesses) {
+      throw new RangeError('Score record index is outside the corpus.');
+    }
+    if (!(into instanceof this.ArrayType) || into.length < this.answers) {
+      throw new RangeError('Score row destination must have the correct unsigned width and capacity.');
+    }
+    let previous = -1, page = null;
+    for (const answer of ids) {
+      if (!Number.isSafeInteger(answer) || answer < 0 || answer >= this.answers) {
+        throw new RangeError('Score record index is outside the corpus.');
+      }
+      if (this.limit === 0) { into[answer] = this.kernel(guess, answer); continue; }
+      const block = Math.floor(answer / this.block);
+      if (block !== previous) {
+        const key = guess * this.blocks + block;
+        page = this.cache.get(key);
+        if (page) this.cache.delete(key);
+        else {
+          page = new this.ArrayType(Math.min(this.block, this.answers - block * this.block)).fill(this.missing);
+          if (this.cache.size >= this.limit) this.cache.delete(this.cache.keys().next().value);
+        }
+        this.cache.set(key, page);
+        previous = block;
+      }
+      const offset = answer % this.block;
+      if (page[offset] === this.missing) page[offset] = this.kernel(guess, answer);
+      into[answer] = page[offset];
+    }
+    return into;
   }
 
   // Dense traversal amortizes LRU bookkeeping across a whole block.
@@ -126,7 +163,10 @@ export class Scores {
       const first = block * this.block;
       this.get(guess, first);
       const page = this.cache.get(guess * this.blocks + block);
-      if (page) into.set(page, first);
+      if (page) {
+        if (page.includes(this.missing)) for (let i = 0; i < page.length; i++) if (page[i] === this.missing) page[i] = this.kernel(guess, first + i);
+        into.set(page, first);
+      }
       else for (let i = first; i < Math.min(first + this.block, this.answers); i++) {
         into[i] = this.kernel(guess, i);
       }
