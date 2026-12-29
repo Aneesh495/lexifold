@@ -4,7 +4,7 @@ import test from 'node:test';
 import { Model } from '../src/model.mjs';
 import { defaultProfile } from '../src/pack.mjs';
 import { rank, listProbes } from '../src/policy.mjs';
-import { score } from '../src/feedback.mjs';
+import { Scores, score } from '../src/feedback.mjs';
 
 // An independent score-count oracle for cold sparse ranks. All candidates
 // and legal probes are evaluated; no feedback for eliminated answers is needed.
@@ -50,6 +50,9 @@ test('cold sparse ranking skips eliminated answer scores without changing exact 
     assert.equal(calls.row,0,'cold sparse rank must not materialize full rows');
     assert.equal(calls.kernel,obs.length * state.candidates.count);
     console.log(name, state.candidates.count, model.answerWords.length, obs.length, calls.kernel);
+    calls.kernel=0;
+    assert.deepEqual(rank(model,state,'entropy',{probeLimit:20,count:100000}), expected);
+    assert.equal(calls.kernel,0,'repeat sparse rank must reuse cached selected records');
   }
 });
 
@@ -70,11 +73,23 @@ test('dense and already-cached rows remain on the reusable fast path', () => {
   model.scores.kernel = (...args) => {kernels++;return kernel(...args);};
   model.scores.row = (...args) => {rows++;return row(...args);};
   const warm = rank(model,sparse,'entropy',{probeLimit:20,count:100000});
-  assert.equal(rows,actions.size);
+  assert.equal(rows,0);
   assert.equal(kernels,0);
   const fresh = new Model(pack,{...defaultProfile,prior:'frequency'});
   assert.deepEqual(warm,rank(fresh,fresh.observe(fresh.initial(),'aalii',0),'entropy',{probeLimit:20,count:100000}));
   rows = 0;
   rank(model,model.initial(),'entropy',{probeLimit:0,count:1});
   assert.equal(rows,model.allAnswers.count,'full candidate sets retain dense row reuse');
+});
+
+test('partial cache pages are complete on dense read and safe across eviction', () => {
+  const words = Array.from({length:600},(_,i)=>i.toString(26).padStart(3,'0').replace(/[0-9a-p]/g,c=>String.fromCharCode(97+parseInt(c,26))));
+  const fixtures = [...new Set(words)];
+  const scores = new Scores(fixtures,fixtures,3,{bytes:256});
+  const into = new Uint8Array(fixtures.length).fill(255);
+  scores.selected(0,[1,3,257],into);
+  for(const id of [1,3,257]) assert.equal(into[id],score(fixtures[0],fixtures[id]));
+  assert.equal(into[2],255);
+  assert.equal(scores.get(0,258),score(fixtures[0],fixtures[258]));
+  assert.deepEqual([...scores.row(0)],fixtures.map(w=>score(fixtures[0],w)));
 });
