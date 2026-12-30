@@ -92,3 +92,25 @@ test('bounded feasibility distinguishes a witness, exhaustion and unresolved wor
   assert.equal(feasibilityPlanner(open, { workLimit: 0 }).find(easyState), undefined);
   assert.equal(hints.guesses[feasibilityPlanner(hints).pick(hardState)], 'right');
 });
+
+test('two-turn minimax uses the exact singleton criterion without child construction', () => {
+  const packs = [tinyPack(), validatePack({version: 1, name: 'Collision sampler', length: 5, locale: 'en-US',
+    guesses: ['fight','light','might','moral','right'], answers: [['light',2],['might',3],['right',7]]})];
+  for (const pack of packs) for (const mode of ['open', 'hints', 'consistent']) {
+    const profile = {...defaultProfile, horizon: 2, mode, prior:'uniform'};
+    const expected = independentTiny(pack, profile);
+    const model = new Model(pack, profile);
+    const state = model.initial();
+    let children = 0;
+    const original = model.child.bind(model);
+    model.child = (...args) => { children++; return original(...args); };
+    const actual = minimax(model, state);
+    assert.equal(actual.value, expected.worst ?? Infinity);
+    assert.deepEqual(actual.guesses.map(g => model.guesses[g]), expected.minimax);
+    assert.equal(actual.explored, 1);
+    assert.equal(actual.branches, state.legal.count);
+    console.log('TWO-TURN MINIMAX child constructions',pack.name,mode,children);
+    assert.equal(children, 0, 'remaining one-turn child states need no construction');
+    assert.throws(() => minimax(model, state, {workLimit: state.legal.count - 1}), /stopped/);
+  }
+});
