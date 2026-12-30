@@ -98,8 +98,16 @@ export function minimax(model, initial, given = {}) {
           if (code === model.perfect) continue;
           const bound = 1 + branchDepth(ids.length, model.perfect, state.remaining - 1);
           if (bound > best) return undefined;
-          const child = model.child(state, guess, code, ids);
-          value = Math.max(value, 1 + recurse(child).value);
+          // A fully observed non-perfect bucket with one turn left is
+          // winnable iff it contains exactly one answer. Such an answer
+          // is necessarily legal after its own feedback in all modes.
+          // These terminal children never enter the memo or branch meter.
+          if (state.remaining === 2) {
+            value = Math.max(value, ids.length === 1 ? 2 : NONE);
+          } else {
+            const child = model.child(state, guess, code, ids);
+            value = Math.max(value, 1 + recurse(child).value);
+          }
           if (value > best) return undefined;
         }
       }
