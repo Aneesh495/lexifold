@@ -1,5 +1,10 @@
 export class Mask {
   constructor(size) {
+    // Word addressing uses unsigned 32-bit bitwise indices. Reject invalid
+    // cardinalities before allocation or producing a contradictory count.
+    if (!Number.isSafeInteger(size) || size < 0 || size > 2 ** 32) {
+      throw new RangeError('Mask size outside its integer address domain');
+    }
     this.size = size;
     this.words = new Uint32Array(Math.ceil(size / 32));
     this.count = 0;
