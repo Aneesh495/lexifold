@@ -105,10 +105,8 @@ export class Scores {
       this.cache.delete(key);
     } else {
       const first = block * this.block;
-      page = new this.ArrayType(Math.min(this.block, this.answers - first));
-      for (let offset = 0; offset < page.length; offset++) {
-        page[offset] = this.kernel(guess, first + offset);
-      }
+      // A single record lookup need not materialize its entire cache page.
+      page = new this.ArrayType(Math.min(this.block, this.answers - first)).fill(this.missing);
       if (this.cache.size >= this.limit) this.cache.delete(this.cache.keys().next().value);
     }
     this.cache.set(key, page);
@@ -158,6 +156,10 @@ export class Scores {
     }
     if (!(into instanceof this.ArrayType) || into.length < this.answers) {
       throw new RangeError('Score row destination must have the correct unsigned width and capacity.');
+    }
+    if (this.limit === 0) {
+      for (let answer = 0; answer < this.answers; answer++) into[answer] = this.kernel(guess, answer);
+      return into;
     }
     for (let block = 0; block < this.blocks; block++) {
       const first = block * this.block;

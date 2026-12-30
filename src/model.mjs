@@ -129,7 +129,7 @@ export class Model {
   partition(candidates, guess, dense = false) {
     const buckets = new Map();
     const row = dense ? this.scores.row(guess) : null;
-    const read = row ? id => row[id] : id => this.scores.kernel(guess, id);
+    const read = row ? id => row[id] : id => this.scores.get(guess, id);
     for (const id of candidates) {
       const code = read(id);
       const bucket = buckets.get(code);
