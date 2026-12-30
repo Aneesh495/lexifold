@@ -105,10 +105,11 @@ test('two-turn minimax uses the exact singleton criterion without child construc
     const original = model.child.bind(model);
     model.child = (...args) => { children++; return original(...args); };
     const actual = minimax(model, state);
-    assert.equal(actual.value, expected.worst);
+    assert.equal(actual.value, expected.worst ?? Infinity);
     assert.deepEqual(actual.guesses.map(g => model.guesses[g]), expected.minimax);
     assert.equal(actual.explored, 1);
     assert.equal(actual.branches, state.legal.count);
+    console.log('TWO-TURN MINIMAX child constructions',pack.name,mode,children);
     assert.equal(children, 0, 'remaining one-turn child states need no construction');
     assert.throws(() => minimax(model, state, {workLimit: state.legal.count - 1}), /stopped/);
   }
