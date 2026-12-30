@@ -16,3 +16,19 @@ test('bitset membership is integral and cannot exceed its logical size', () => {
     assert.deepEqual([...mask], [...Mask.full(size)]);
   }
 });
+
+
+test('mask cardinality and address domain are established at construction', () => {
+  for (const invalid of [-1, -0.25, 1.5, NaN, Infinity, '3', true, undefined, 2 ** 32 + 1]) {
+    assert.throws(() => new Mask(invalid), /mask size/i);
+    assert.throws(() => Mask.full(invalid), /mask size/i);
+    assert.throws(() => Mask.from(invalid, []), /mask size/i);
+  }
+  for (const size of [0, 1, 31, 32, 33, 65]) {
+    const empty = new Mask(size), full = Mask.full(size);
+    assert.equal(empty.count, 0);
+    assert.equal(full.count, size);
+    assert.deepEqual([...full], Array.from({length:size}, (_, index) => index));
+    assert.deepEqual([...Mask.from(size, full)], [...full]);
+  }
+});
